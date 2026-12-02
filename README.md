@@ -9,6 +9,50 @@ FrontendCraft helps coding agents design, build, and audit web interfaces. It in
 
 ## Install
 
+### Ask your agent to install the skills
+
+Paste the prompt for your agent into its chat or interactive session. The agent downloads the files, installs the two folders, and checks the result. Keep the repository’s directory structure so each skill can find its workflows and supporting files.
+
+#### Codex
+
+```text
+Use $skill-installer to install skills/FrontendCraft and skills/ChromeExtensions
+from Slighting4275/frontendcraft on GitHub, branch main, for my user account.
+Check which skills are already installed and install any missing ones. Keep
+existing copies. Verify that each installed folder has its SKILL.md and workflow
+files and that FrontendCraft has ModernWebGuidance.zip. Report the install paths
+and tell me how to load them in a new Codex session.
+```
+
+If your Codex session lacks `$skill-installer` or cannot reach GitHub, use the Claude Code prompt below and replace “Claude Code” with “Codex.”
+
+#### Claude Code
+
+```text
+Install FrontendCraft and ChromeExtensions for my Claude Code user account.
+Fetch branch main from https://gitlab.com/Slighting4275/frontendcraft, then copy
+the complete skills/FrontendCraft and skills/ChromeExtensions directories into
+my Claude Code user skill directory. Skip existing copies. Verify that both
+SKILL.md files and workflow folders are present and that FrontendCraft has
+ModernWebGuidance.zip. Report the install paths and how to load the skills.
+```
+
+#### Antigravity (`agy`)
+
+```text
+Install FrontendCraft and ChromeExtensions for my Antigravity user account.
+Fetch branch main from https://gitlab.com/Slighting4275/frontendcraft. Determine
+which user skill directory this Antigravity installation scans, then copy the
+complete skills/FrontendCraft and skills/ChromeExtensions directories there.
+Skip existing copies. Verify both SKILL.md files, their workflows, and the
+FrontendCraft ModernWebGuidance.zip. Report the paths and how to load the skills
+in a new agy session.
+```
+
+After installation, start a new session and ask the agent whether it recognizes `FrontendCraft` and `ChromeExtensions`. You can adapt the Claude Code prompt for another agent with user skill support by changing the product name.
+
+## Manual installation
+
 ### Get the files
 
 Clone either repository using an account with access. Run one of these commands.
@@ -63,7 +107,7 @@ foreach ($skillName in @('FrontendCraft', 'ChromeExtensions')) {
 
 Start a new agent session. Confirm the agent lists `FrontendCraft` and `ChromeExtensions` as available skills, then ask it to use the one that fits your task.
 
-### Use with an agent that reads files directly
+## Use with an agent that reads files directly
 
 Open the cloned or extracted repository as the agent’s workspace. Give the agent one of these prompts.
 
