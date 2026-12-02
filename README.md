@@ -55,11 +55,11 @@ After installation, start a new session and ask the agent whether it recognizes 
 
 ### Get the files
 
-Clone either repository using an account with access. Run one of these commands.
+Clone either public repository over HTTPS. Run one of these commands.
 
 ```text
-git clone git@github.com:Slighting4275/frontendcraft.git
-git clone git@gitlab.com:Slighting4275/frontendcraft.git
+git clone https://github.com/Slighting4275/frontendcraft.git
+git clone https://gitlab.com/Slighting4275/frontendcraft.git
 ```
 
 Then open the `frontendcraft` directory. A ZIP downloaded from either repository works too. Extract it and open the extracted repository directory.
