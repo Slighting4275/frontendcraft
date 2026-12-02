@@ -9,7 +9,69 @@ FrontendCraft helps coding agents design, build, and audit web interfaces. It in
 
 ## Install
 
-Copy the entire skill folder from `skills/` into a directory your agent scans for skills. Keep `SKILL.md`, the workflows, and their supporting files together. Use your agent’s documented skill location on Windows or Linux. Install both folders if you want ChromeExtensions to be able to refer to FrontendCraft’s web-platform guidance.
+### Get the files
+
+Clone either repository using an account with access. Run one of these commands.
+
+```text
+git clone git@github.com:Slighting4275/frontendcraft.git
+git clone git@gitlab.com:Slighting4275/frontendcraft.git
+```
+
+Then open the `frontendcraft` directory. A ZIP downloaded from either repository works too. Extract it and open the extracted repository directory.
+
+### Install in an agent that supports skills
+
+Copy the whole `FrontendCraft` and `ChromeExtensions` directories from `skills/` into your agent’s skill directory. The result should contain `FrontendCraft/SKILL.md` and `ChromeExtensions/SKILL.md` immediately under that directory, with each skill’s workflows and supporting files alongside its `SKILL.md`.
+
+| Agent | User skill directory examples |
+| --- | --- |
+| Codex | `~/.agents/skills` on Linux or `%USERPROFILE%\.agents\skills` on Windows |
+| Claude Code | `~/.claude/skills` on Linux or `%USERPROFILE%\.claude\skills` on Windows |
+| Other agents | The skill directory configured for that agent |
+
+Run the commands for your shell from the repository root. Set the destination to your agent’s directory. Both examples skip an existing installation so you can review local customizations before updating it.
+
+#### Linux
+
+```sh
+skill_dir="$HOME/.agents/skills"
+mkdir -p "$skill_dir"
+for skill_name in FrontendCraft ChromeExtensions; do
+  if [ -e "$skill_dir/$skill_name" ] || [ -L "$skill_dir/$skill_name" ]; then
+    printf 'Already installed, skipped %s\n' "$skill_name"
+    continue
+  fi
+  cp -R "skills/$skill_name" "$skill_dir/"
+done
+```
+
+#### Windows PowerShell
+
+```powershell
+$skillDir = Join-Path $HOME '.agents\skills'
+New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
+foreach ($skillName in @('FrontendCraft', 'ChromeExtensions')) {
+    $destination = Join-Path $skillDir $skillName
+    if (Test-Path -LiteralPath $destination) {
+        Write-Output "Already installed, skipped $skillName"
+        continue
+    }
+    Copy-Item -LiteralPath (Join-Path 'skills' $skillName) -Destination $skillDir -Recurse
+}
+```
+
+Start a new agent session. Confirm the agent lists `FrontendCraft` and `ChromeExtensions` as available skills, then ask it to use the one that fits your task.
+
+### Use with an agent that reads files directly
+
+Open the cloned or extracted repository as the agent’s workspace. Give the agent one of these prompts.
+
+> Use `skills/FrontendCraft/SKILL.md` for this web task. Read the relevant workflow and its supporting files from the same skill directory.
+
+> Use `skills/ChromeExtensions/SKILL.md` for this Chrome extension task. Read the relevant workflow and use FrontendCraft’s web-platform guidance when needed.
+
+If your agent only accepts attachments, provide the entire relevant skill folder or a ZIP containing it, so the agent can read the referenced workflows and guides.
 
 ## Tooling
 
