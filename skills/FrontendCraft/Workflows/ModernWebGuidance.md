@@ -12,7 +12,7 @@ Typical topics include dialogs and popovers, tables, dark mode, container querie
    npx -y modern-web-guidance@latest search "light dismiss dialog" --skill-version 2026_11_26-0b45137d
    ```
 
-   Read the result descriptions. Retrieve matching IDs directly. If the results are weak or empty, rephrase once with the relevant HTML, CSS, or UI term. Use `list` once for broad discovery or when the rephrased search leaves a plausible gap. Continue with the applicable guides you find.
+   Read the result descriptions. Retrieve matching IDs directly. If the results are weak or empty, rephrase once with the relevant HTML, CSS, or UI term. Use `list` once for broad discovery or when the rephrased search leaves a plausible gap. If the CLI cannot run, follow [Choose a guidance source](#choose-a-guidance-source).
 
 2. **Retrieve.** Read the matching feature guides and relevant broad guides, such as HTML, CSS, JS, forms, accessibility, color, performance, or security. Pass multiple returned IDs as a comma-separated argument. If the CLI writes a long result to a temporary file, read the full file in line ranges as needed.
 
@@ -20,6 +20,8 @@ Typical topics include dialogs and popovers, tables, dark mode, container querie
    npx -y modern-web-guidance@latest retrieve "dialog,accessibility"
    npx -y modern-web-guidance@latest list
    ```
+
+   Follow [Choose a guidance source](#choose-a-guidance-source) if lookup returns a restriction or is unavailable.
 
 3. **Apply and verify.** Adapt the vanilla HTML, CSS, and JavaScript examples to the project. Confirm that the implementation meets the brief and that the applicable browser fallbacks work. Review the rendered result through FrontendCraft Audit when the task calls for visual QA.
 
@@ -42,17 +44,23 @@ npx -y modern-web-guidance@latest legacy-scan "<project path>" --json
 3. For requested edits, retrieve the relevant guides, apply the replacements, and preserve needed library or browser fallbacks. Rerun the scanner and explain intentional matches.
    - Expect the rescan to include some dismissed false positives and intentional fallbacks. Leave safe code and the scanner internals intact. Use the reported rubrics to verify that confirmed issues were resolved. Success is measured by those resolutions, regardless of the total match count.
 
-## CLI access and bundled guides
+## Choose a guidance source
 
-Use `pnpx modern-web-guidance@latest` when pnpm is available, or the `npx -y` commands above. Use `npx.cmd` on Windows. Initial package retrieval needs network access. If the environment requires approval, scope it to this CLI. If the npm cache is read-only, use a writable `NPM_CONFIG_CACHE`. For an offline environment, try `npx --offline -y modern-web-guidance@latest` with the same subcommand and arguments.
+Use `pnpm modern-web-guidance@latest` when pnpm is available, or the `npx -y` commands above. Use `npx.cmd` on Windows. Initial package retrieval needs network access. If the environment requires approval, scope it to this CLI. If the npm cache is read-only, use a writable `NPM_CONFIG_CACHE`.
 
-If the CLI is unavailable, use the [offline guide archive](../ModernWebGuidance.zip). From the skill root, list matching guide paths and read the relevant entries, including broader guides where applicable.
+| Lookup result | What to do |
+| --- | --- |
+| Guide retrieved | Apply its compatibility, fallback, and project support guidance. |
+| Project opt-in or feature restriction reported | Carry that restriction across sources. Keep project settings as they are. For a general request, choose a supported alternative. When the user explicitly requests the restricted capability, explain the notice and follow its opt-in instructions with the user. |
+| CLI unavailable | Try `npx --offline -y modern-web-guidance@latest` with the same subcommand and arguments. If lookup is still unavailable, use the [offline guide archive](../ModernWebGuidance.zip). |
+
+The archive is a snapshot. See [FrontendCraft attribution](../SKILL.md#attribution) for its version. From the skill root, locate guides by capability and use the relevant subject and broader guides. Apply the browser support guidance above. When a bundled guide describes limited availability or an opt-in, check the project's requirements before adopting the capability and tell the user which checks remain open.
 
 ```sh
 unzip -Z1 ModernWebGuidance.zip | rg -i 'dialog|accessibility'
 unzip -p ModernWebGuidance.zip guides/ui-components/dialog.md
 ```
 
-The archive supports reference lookup. The CLI runs the legacy scanner and retrieves updated guidance.
+The archive supports reference lookup. The CLI runs the legacy scanner and retrieves updated guidance. Record when advice uses the bundled version.
 
 Adapted from [Google Chrome Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance).

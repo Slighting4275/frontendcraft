@@ -1,6 +1,13 @@
 # FrontendCraft checklist
 
-The single home for measurable rules. Build builds to every item; Audit marks every item pass, fail (with evidence) or not applicable (with reason). An item the brief explicitly overrides counts as a pass; note the override.
+Record a result for each item and its required views. Include the screenshot, measured value, or source location that supports it, or name the specific evidence gap.
+
+| Result | When to record it |
+| --- | --- |
+| Pass | The evidence covers every applicable required view and the item holds. An explicit brief override also counts as a pass. Record the override. |
+| Fail | Evidence shows that the item fails in at least one required view. Record the failing views, cause, and source location. |
+| Not checked | A required view or other evidence is unavailable and the item has no confirmed failure. Record the limitation. |
+| Not applicable | The item does not apply to the page or feature. Record why. |
 
 ## Opening screen
 
@@ -19,7 +26,7 @@ The single home for measurable rules. Build builds to every item; Audit marks ev
 
 ## Typography
 
-- [ ] The planned fonts actually render on every page type, not only in computed style (`Tools/Measure.js` compares rendered text widths).
+- [ ] The planned fonts actually render on every page type. Use [Measure.js](Tools/Measure.js) for width evidence and the browser’s rendered-font inspector for inconclusive samples.
 - [ ] At most 2 font families. Numbers use `font-variant-numeric: tabular-nums`; a monospace family appears only in code, docs or terminal tools.
 - [ ] At most 3 font sizes below the hero (4 for a dense data table or dashboard). The hero headline and the wordmark are exempt.
 - [ ] All body paragraphs and body lists share one size.
@@ -48,8 +55,8 @@ The single home for measurable rules. Build builds to every item; Audit marks ev
 ## Layout and responsiveness
 
 - [ ] No horizontal overflow at 390px and 1440px.
-- [ ] Full-width section backgrounds and rules reach both viewport edges in the render. `content-visibility`, `contain: paint` or `overflow: clip` on the section cuts a wide `::before` down to the content box (`Tools/Measure.js` reports `clippedDecoration`).
-- [ ] Cards read in order: what it is (kicker, name), a description, then where and the actions grouped at the bottom. No action stranded between content blocks; card footers line up across a row (`Tools/Measure.js` reports `cards.strandedAction` and `cards.footerMisaligned`).
+- [ ] Full-width section backgrounds and rules reach both viewport edges in the render. `content-visibility`, `contain: paint` or `overflow: clip` on the section cuts a wide `::before` down to the content box ([Measure.js](Tools/Measure.js) reports `clippedDecoration`).
+- [ ] Cards read in order: what it is (kicker, name), a description, then where and the actions grouped at the bottom. No action stranded between content blocks; card footers line up across a row ([Measure.js](Tools/Measure.js) reports `cards.strandedAction` and `cards.footerMisaligned`).
 - [ ] No clipped display words, no overlapping text and images.
 - [ ] Below the fold keeps the opening's ambition with varied pacing.
 - [ ] Full-screen sections use `dvh` or `svh`, not plain `vh`.

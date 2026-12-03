@@ -15,8 +15,8 @@ Before executing, check `~/.claude/PAI/USER/SKILLCUSTOMIZATIONS/ChromeExtensions
 
 | Workflow | Trigger | File |
 |----------|---------|------|
-| **Build** | Create, modify, or debug a Chrome extension, including its manifest, service worker, and extension UI | `Workflows/Build.md` |
-| **Publish** | Prepare or update a Chrome Web Store listing or package, submit an extension, or address a store review | `Workflows/Publish.md` |
+| **Build** | Create, modify, or debug a Chrome extension, including its manifest, service worker, and extension UI | [`Workflows/Build.md`](Workflows/Build.md) |
+| **Publish** | Prepare or update a Chrome Web Store listing or package, submit an extension, or address a store review | [`Workflows/Publish.md`](Workflows/Publish.md) |
 
 Use both workflows when a code change affects the extension's store presence. Load the relevant entries in the [reference index](ReferenceFiles.md) as needed. If you use Claude PAI, follow its local workflow notification convention.
 

@@ -19,9 +19,9 @@ Paste the prompt for your agent into its chat or interactive session. The agent 
 Use $skill-installer to install skills/FrontendCraft and skills/ChromeExtensions
 from Slighting4275/frontendcraft on GitHub, branch main, for my user account.
 Check which skills are already installed and install any missing ones. Keep
-existing copies. Verify that each installed folder has its SKILL.md and workflow
-files and that FrontendCraft has ModernWebGuidance.zip. Report the install paths
-and tell me how to load them in a new Codex session.
+existing copies. Follow "Verify an installation" in the repository README.
+Use a temporary source checkout if the installer leaves no checkout to verify from.
+Report the install paths and tell me how to load them in a new Codex session.
 ```
 
 If your Codex session lacks `$skill-installer` or cannot reach GitHub, use the Claude Code prompt below and replace “Claude Code” with “Codex.”
@@ -32,9 +32,9 @@ If your Codex session lacks `$skill-installer` or cannot reach GitHub, use the C
 Install FrontendCraft and ChromeExtensions for my Claude Code user account.
 Fetch branch main from https://gitlab.com/Slighting4275/frontendcraft, then copy
 the complete skills/FrontendCraft and skills/ChromeExtensions directories into
-my Claude Code user skill directory. Skip existing copies. Verify that both
-SKILL.md files and workflow folders are present and that FrontendCraft has
-ModernWebGuidance.zip. Report the install paths and how to load the skills.
+my Claude Code user skill directory. Skip existing copies. Follow "Verify an
+installation" in the repository README. Report the install paths and how to
+load the skills.
 ```
 
 #### Antigravity (`agy`)
@@ -44,9 +44,8 @@ Install FrontendCraft and ChromeExtensions for my Antigravity user account.
 Fetch branch main from https://gitlab.com/Slighting4275/frontendcraft. Determine
 which user skill directory this Antigravity installation scans, then copy the
 complete skills/FrontendCraft and skills/ChromeExtensions directories there.
-Skip existing copies. Verify both SKILL.md files, their workflows, and the
-FrontendCraft ModernWebGuidance.zip. Report the paths and how to load the skills
-in a new agy session.
+Skip existing copies. Follow "Verify an installation" in the repository README.
+Report the paths and how to load the skills in a new agy session.
 ```
 
 After installation, start a new session and ask the agent whether it recognizes `FrontendCraft` and `ChromeExtensions`. You can adapt the Claude Code prompt for another agent with user skill support by changing the product name.
@@ -105,7 +104,19 @@ foreach ($skillName in @('FrontendCraft', 'ChromeExtensions')) {
 }
 ```
 
-Start a new agent session. Confirm the agent lists `FrontendCraft` and `ChromeExtensions` as available skills, then ask it to use the one that fits your task.
+### Verify an installation
+
+From the cloned or extracted repository, run the verifier with the destination skill directory. The same command works on Linux and Windows with Node.js.
+
+```text
+node scripts/VerifyInstall.mjs "<skills-directory>"
+```
+
+To verify only one skill, append `FrontendCraft` or `ChromeExtensions`. The verifier checks the installed file inventory and workflow references against this checkout and compares the offline guide archive. If an older or customized copy reports differences, review them before updating it.
+
+Without Node.js, compare the installed folders with their counterparts in `skills/`. Open each installed `SKILL.md` and check that the named workflows and their references resolve. For FrontendCraft, open `ModernWebGuidance.zip` and check that it contains the guides and upstream license.
+
+Start a new agent session. Confirm the agent lists the skills you installed, then ask it to use the one that fits your task.
 
 ## Use with an agent that reads files directly
 
@@ -113,7 +124,7 @@ Open the cloned or extracted repository as the agent’s workspace. Give the age
 
 > Use `skills/FrontendCraft/SKILL.md` for this web task. Read the relevant workflow and its supporting files from the same skill directory.
 
-> Use `skills/ChromeExtensions/SKILL.md` for this Chrome extension task. Read the relevant workflow and use FrontendCraft’s web-platform guidance when needed.
+> Use `skills/ChromeExtensions/SKILL.md` for this Chrome extension task. Read its relevant workflow and follow the references it names.
 
 If your agent only accepts attachments, provide the entire relevant skill folder or a ZIP containing it, so the agent can read the referenced workflows and guides.
 

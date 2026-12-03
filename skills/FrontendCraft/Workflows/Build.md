@@ -41,12 +41,12 @@ For each plan bullet, imagine a similar brief from a different client. If you wo
 
 ## 6. Build
 
-Write the code from the revised plan, to every item in `Checklist.md`. Define tokens first, then layout, then components, then motion. Use the subject's real content, written to "Words are design content".
+Write the code from the revised plan to every item in the [checklist](../Checklist.md). Define tokens first, then layout, then components, then motion. Use the subject's real content, written to "Words are design content".
 
 **Done when** the page runs locally without console errors and you believe every checklist item holds.
 
 ## 7. Audit
 
-Run `Workflows/Audit.md` on the result.
+Run [Audit](Audit.md) on the result in fix mode. Use its evidence and results for the completion check.
 
-**Done when** Audit reports every checklist item as pass or not applicable on the rendered page at both viewports, or the user has accepted a listed failure.
+**Done when** every item passes with the required evidence or is not applicable, or the user explicitly accepts each remaining failure or unavailable check. Keep accepted failures and gaps in the report.

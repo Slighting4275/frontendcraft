@@ -3,8 +3,11 @@
 The `LanguageModel` API (Prompt API) works in all extension contexts — service worker, popup,
 side panel, and other extension pages — with no additional manifest permissions required.
 
-For general Prompt API usage (availability checks, session creation, streaming, session
-management), use the Modern Web Guidance workflow in `FrontendCraft`.
+For general Prompt API usage, including availability, sessions, and streaming, use [Chrome's Prompt API documentation](https://developer.chrome.com/docs/ai/prompt-api).
+
+When FrontendCraft is installed or attached, use the source-selection section of its Modern Web Guidance workflow. The bundled snapshot includes `guides/built-in-ai/prompt-api.md` inside `ModernWebGuidance.zip`. Keep any project opt-in notice that applies to the capability when consulting another source.
+
+The extension notes and wiring example below are included with ChromeExtensions.
 
 ## Deprecated namespace
 

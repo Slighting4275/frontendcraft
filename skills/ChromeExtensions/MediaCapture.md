@@ -137,4 +137,4 @@ chrome.runtime.onMessage.addListener((msg) => {
 });
 ```
 
-See `MessagePassing.md` for the full offscreen document messaging pattern.
+See [`MessagePassing.md`](MessagePassing.md) for the full offscreen document messaging pattern.

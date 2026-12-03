@@ -25,7 +25,7 @@ Without it, `tab.url` and `tab.title` silently return `undefined` — no error t
 { "permissions": ["tabs"] }
 ```
 
-See `TabManagement.md` for the full tabs/windows API.
+See [`TabManagement.md`](TabManagement.md) for the full tabs/windows API.
 
 ## `activeTab` only works on direct user gestures — not from side panels
 
@@ -49,7 +49,7 @@ document.getElementById('summarize').addEventListener('click', async () => {
 // manifest.json: { "permissions": ["tabs", "scripting"], "host_permissions": ["<all_urls>"] }
 ```
 
-See `SidePanel.md` for the side-panel-specific writeup.
+See [`SidePanel.md`](SidePanel.md) for the side-panel-specific writeup.
 
 ## `chrome.permissions.request()` needs a user gesture — the gesture survives one `sendMessage` hop, but not an `await` after that
 

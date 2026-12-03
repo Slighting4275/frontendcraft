@@ -32,11 +32,11 @@ For HTML, CSS or client-side JavaScript work, open [Modern Web Guidance](Workflo
 
 | Workflow | Trigger | File |
 |----------|---------|------|
-| **Build** | new page, new screen or component, redesign | `Workflows/Build.md` |
-| **Audit** | review, polish or pre-delivery check of existing UI; also the last step of Build | `Workflows/Audit.md` |
-| **ModernWebGuidance** | frontend implementation, platform advice, compatibility and fallbacks, or broad modernization | `Workflows/ModernWebGuidance.md` |
+| **Build** | new page, new screen or component, redesign | [`Workflows/Build.md`](Workflows/Build.md) |
+| **Audit** | review, polish or pre-delivery check of existing UI; also the last step of Build | [`Workflows/Audit.md`](Workflows/Audit.md) |
+| **ModernWebGuidance** | frontend implementation, platform advice, compatibility and fallbacks, or broad modernization | [`Workflows/ModernWebGuidance.md`](Workflows/ModernWebGuidance.md) |
 
-Measurable rules live in one place: `Checklist.md`. Build builds to it; Audit checks against it.
+Measurable rules live in one place: [`Checklist.md`](Checklist.md). Build builds to it; Audit checks against it.
 
 ## Principles
 
@@ -106,7 +106,7 @@ Words exist to make the interface easier to understand and use. Write from the u
 - **Mobile `100vh` includes the browser chrome.** Use `100dvh` (or `svh`) for full-screen sections.
 - **Class against element specificity fights cancel spacing.** A `.section` rule and a `.cta` rule can silently override each other's padding. Check computed spacing between sections in the render.
 - **The palette drifts back to defaults during the build.** Re-check the final colors against the plan in Audit, not only at planning time.
-- **Computed style names fonts that never render.** With `font-display: optional`, a font that arrives after the first paint is skipped for that whole page view, yet `getComputedStyle` and `document.fonts` still report it. Preloading the font on only some templates causes exactly this on the others. Check rendered widths with `Tools/Measure.js`.
+- **Computed style names fonts that never render.** With `font-display: optional`, a font that arrives after the first paint is skipped for that whole page view, yet `getComputedStyle` and `document.fonts` still report it. Preloading the font on only some templates causes exactly this on the others. Check sample widths with [Measure.js](Tools/Measure.js) and use the browser's rendered-font inspector for inconclusive results.
 - **Modern color syntax breaks naive contrast math.** Computed colors arrive as `oklch()`, `lab()` or `color(srgb ...)`, and panels are often translucent. Convert through a canvas and composite layers, as `Tools/Measure.js` does; read text over gradients and photos by eye.
 - **`content-visibility: auto` clips paint.** It implies paint containment, so a section's full-width band (`::before` at `100vw`) and its children's shadows stop at the section's box. The page looks boxed in while the CSS looks right. Put it on an inner wrapper or leave small sections without it.
 - **Colors measured mid-transition are wrong.** Right after a theme switch or hover, `transition-colors` reports an in-between color, and contrast math flags a false failure. Waiting does not help in a background tab, where the browser pauses animation clocks. `Tools/Measure.js` finishes CSS transitions before it measures.

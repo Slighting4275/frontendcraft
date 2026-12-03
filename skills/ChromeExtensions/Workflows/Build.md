@@ -20,7 +20,7 @@ These address the most common causes of broken extensions. Violating any produce
    (just remove the "icons" and "default_icon" fields — Chrome uses a default icon)
 ```
 
-**If you include icon references, you MUST create the actual image files.** Generate them with a script (see `Icons.md`) or leave them out. Never reference non-existent files.
+**If you include icon references, you MUST create the actual image files.** Generate them with a script (see [`Icons.md`](../Icons.md)) or leave them out. Never reference non-existent files.
 
 #### 2. Side panel: you MUST provide a way to open it
 
@@ -34,7 +34,7 @@ chrome.action.onClicked.addListener(async (tab) => {
 });
 ```
 
-If the extension has both a popup AND side panel, add a button in the popup that calls `chrome.sidePanel.open()`. Alternatively, use `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })` — but the property is `openPanelOnActionClick`, NOT `openPanelOnActionIconClick`; the "Icon" variant causes a synchronous TypeError that silently aborts the service worker. Do NOT also define `default_popup` when using `setPanelBehavior`. See `SidePanel.md`.
+If the extension has both a popup AND side panel, add a button in the popup that calls `chrome.sidePanel.open()`. Alternatively, use `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })` — but the property is `openPanelOnActionClick`, NOT `openPanelOnActionIconClick`; the "Icon" variant causes a synchronous TypeError that silently aborts the service worker. Do NOT also define `default_popup` when using `setPanelBehavior`. See [`SidePanel.md`](../SidePanel.md).
 
 #### 3. Code execution: sandboxed iframes ONLY
 
@@ -60,12 +60,12 @@ iframe.src = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
 iframe.srcdoc = `<style>${css}</style>${html}<script>${js}<\/script>`;
 ```
 
-See `CspSandbox.md` for full details.
+See [`CspSandbox.md`](../CspSandbox.md) for full details.
 
 #### 4. `tab.url` requires the `tabs` permission
 
 Without it, `tab.url` silently returns `undefined` — no error thrown. See
-`Permissions.md`.
+[`Permissions.md`](../Permissions.md).
 
 #### 5. Always use async/await — never `.then()` chains
 
@@ -109,7 +109,7 @@ async function highlightAll(elements) {
 }
 ```
 
-See `ContentScripts.md`.
+See [`ContentScripts.md`](../ContentScripts.md).
 
 #### 7. Service workers are ephemeral — never store state in variables
 
@@ -127,7 +127,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
 });
 ```
 
-Use `chrome.alarms` instead of `setTimeout`/`setInterval`. See `ServiceWorker.md`.
+Use `chrome.alarms` instead of `setTimeout`/`setInterval`. See [`ServiceWorker.md`](../ServiceWorker.md).
 
 #### 8. chrome.identity: extension ID differs between dev and production
 
@@ -138,11 +138,11 @@ To stabilize the ID during development, add a `"key"` field to manifest.json:
 2. Extract the public key from the .crx
 3. Add `"key": "MIIBIjANBgkqh..."` to manifest.json
 
-Always document: "After publishing to the Chrome Web Store, update the OAuth client with the store-assigned extension ID." See `AuthIdentity.md`.
+Always document: "After publishing to the Chrome Web Store, update the OAuth client with the store-assigned extension ID." See [`AuthIdentity.md`](../AuthIdentity.md).
 
 #### 9. Context menus: show user feedback after action
 
-When a context menu item performs an action (save, copy, etc.), confirm it to the user. Use a notification, badge flash, or injected toast — don't let actions happen silently. See `ContextMenus.md` for a complete toast implementation.
+When a context menu item performs an action (save, copy, etc.), confirm it to the user. Use a notification, badge flash, or injected toast — don't let actions happen silently. See [`ContextMenus.md`](../ContextMenus.md) for a complete toast implementation.
 
 #### 10. Prompt API: available in service workers, popup, and side panel
 
@@ -153,7 +153,7 @@ const params = await LanguageModel.params();
 // { defaultTopK: 3, maxTopK: 128, defaultTemperature: 1, maxTemperature: 2 }
 ```
 
-For general Prompt API patterns (availability checks, session creation, streaming), use the Modern Web Guidance workflow in `FrontendCraft`. See `PromptApi.md` for the extension-specific wiring example.
+Use [Prompt API](../PromptApi.md) to find general API guidance and the extension wiring example.
 
 #### 11. `chrome.action` API requires `action` in manifest
 
@@ -176,7 +176,7 @@ await chrome.action.setBadgeText({ text: '5' });
 `activeTab` grants temporary access to the current tab ONLY on a direct user gesture (action
 icon click, context menu item, keyboard shortcut, omnibox suggestion) — NOT from a button click
 inside a side panel or popup. Use `tabs` + `host_permissions` instead. See
-`Permissions.md` and `SidePanel.md`.
+[`Permissions.md`](../Permissions.md) and [`SidePanel.md`](../SidePanel.md).
 
 #### 13. DevTools panel URLs are relative to the extension root
 
@@ -191,7 +191,7 @@ chrome.devtools.panels.create("My Panel", "", "panel/panel.html");
 chrome.devtools.panels.create("My Panel", "", "devtools/panel/panel.html");
 ```
 
-See `Devtools.md`.
+See [`Devtools.md`](../Devtools.md).
 
 #### 14. Offscreen documents have NO access to most chrome.* APIs
 
@@ -211,7 +211,7 @@ chrome.action.setBadgeText({ text: 'REC' }); // TypeError
 - `chrome.runtime.getURL`
 - Standard Web APIs (DOM, fetch, MediaRecorder, Canvas, Web Audio, etc.)
 
-**Rule of thumb:** Offscreen documents do the Web API work (recording, parsing, audio). The service worker does all chrome.* API work (downloads, badge updates, notifications). Use `chrome.runtime.sendMessage` to bridge between them. See `MessagePassing.md`.
+**Rule of thumb:** Offscreen documents do the Web API work (recording, parsing, audio). The service worker does all chrome.* API work (downloads, badge updates, notifications). Use `chrome.runtime.sendMessage` to bridge between them. See [`MessagePassing.md`](../MessagePassing.md).
 
 #### 15. Notifications and badge icons must reference real image files
 
@@ -282,7 +282,7 @@ chrome.action.onClicked.addListener(async (tab) => {
 
 This pattern applies to any chrome API that manages exclusive resources:
 `chrome.tabCapture`, `chrome.desktopCapture`, `chrome.offscreen.createDocument` (only one
-offscreen document allowed at a time). See `MediaCapture.md`.
+offscreen document allowed at a time). See [`MediaCapture.md`](../MediaCapture.md).
 
 #### 17. `chrome.desktopCapture` requires a target tab with URL access
 
@@ -308,7 +308,7 @@ chrome.desktopCapture.chooseDesktopMedia(['screen', 'window'], tab, (streamId) =
 });
 ```
 
-**Note:** Prefer `chrome.tabCapture.getMediaStreamId()` for tab-only recording. Use `chrome.desktopCapture` only when the user should choose which screen/window to capture. See `MediaCapture.md`.
+**Note:** Prefer `chrome.tabCapture.getMediaStreamId()` for tab-only recording. Use `chrome.desktopCapture` only when the user should choose which screen/window to capture. See [`MediaCapture.md`](../MediaCapture.md).
 
 #### 18. User scripts: four non-obvious pitfalls
 
@@ -320,7 +320,7 @@ user automation — not for extension-bundled scripts.
 - **Messaging requires explicit opt-in.** Call `configureWorld({ messaging: true })` first; listen on `runtime.onUserScriptMessage`, not `runtime.onMessage`.
 - **`ScriptSource` constraint:** each `js` entry must have exactly one of `code` or `file`. **`id` constraint:** cannot start with `_`.
 
-See `UserScripts.md`.
+See [`UserScripts.md`](../UserScripts.md).
 
 #### 19. `chrome.windows` has NO `.query()` method — use `getAll`, `getLastFocused`, or `getCurrent`
 
@@ -337,7 +337,7 @@ const current = await chrome.windows.getCurrent({ populate: true });
 const all     = await chrome.windows.getAll({ populate: true });
 ```
 
-**`chrome.windows` methods:** `getAll`, `getLastFocused`, `getCurrent`, `get(windowId)`, `create`, `update`, `remove`. See `TabManagement.md`.
+**`chrome.windows` methods:** `getAll`, `getLastFocused`, `getCurrent`, `get(windowId)`, `create`, `update`, `remove`. See [`TabManagement.md`](../TabManagement.md).
 
 #### 20. `chrome.permissions.request()` in the service worker must be called with no `await` before it in the message listener
 
@@ -346,7 +346,7 @@ to the service worker's `onMessage` listener — but only for that one synchrono
 listener does an `await` (even a short delay) before calling `chrome.permissions.request()`, the
 gesture is gone and the call throws `"This function must be called during a user gesture"`. Call
 it as the first thing in the listener, with nothing awaited before it — see
-`Permissions.md`.
+[`Permissions.md`](../Permissions.md).
 
 ### Always Manifest V3
 

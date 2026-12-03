@@ -21,7 +21,7 @@ Create it the moment any of these happen:
 - You're building a new extension that will clearly end up on the store
 - The user asks about store listing requirements
 
-Use the template in `ChromeWebStoreTemplate.md` as your starting point. Read it
+Use the template in [`ChromeWebStoreTemplate.md`](../ChromeWebStoreTemplate.md) as your starting point. Read it
 before generating the file.
 
 #### When to update CHROMEWEBSTORE.md
@@ -65,15 +65,15 @@ how it was built. Strip any mention of APIs, libraries, frameworks, or code patt
 
 ### CHROMEWEBSTORE.md Sections
 
-Read `ChromeWebStoreTemplate.md` before generating the file — it defines
+Read [`ChromeWebStoreTemplate.md`](../ChromeWebStoreTemplate.md) before generating the file — it defines
 what each section covers and how to fill it out. The highest-risk section is Permissions
 Justification: write a specific plain-English reason per permission and per host_permission.
-"Needed for the extension to work" will be rejected. Read `PrivacyPolicy.md`
+"Needed for the extension to work" will be rejected. Read [`PrivacyPolicy.md`](../PrivacyPolicy.md)
 for guidance on generating a privacy policy.
 
 ### Pre-Publish Checklist
 
-Before submission, run through `ReviewChecklist.md`. The most common
+Before submission, run through [`ReviewChecklist.md`](../ReviewChecklist.md). The most common
 first-submission failures:
 - Every permission and host_permission must have a specific justification (not "needed to work")
 - Privacy policy URL must be live and match the data use disclosure form
@@ -82,6 +82,6 @@ first-submission failures:
 
 ### Store Listing Copy Guidelines
 
-For copy guidelines and common rejection reasons, see `StoreListing.md`.
+For copy guidelines and common rejection reasons, see [`StoreListing.md`](../StoreListing.md).
 Key rule: lead with function ("Highlights search terms on any webpage"), not feeling ("Enjoy
 searching again").

@@ -1,12 +1,12 @@
 # Audit
 
-Check a rendered page against `Checklist.md` and fix what fails. Judge the render, not the source: code that looks right is not evidence.
+Check rendered pages against the [checklist](../Checklist.md). Carry the requested scope through the audit. In report-only mode, collect evidence and describe fixes. When the task includes fixes, make project edits in step 6.
 
 ## 1. Serve it
 
-Run the project's own dev server, or serve a static folder with `bun <skill dir>/Tools/Serve.ts <folder> [port]`. Note the URL.
+Follow [Audit preview](../Preview.md) to choose the server, viewport, and document for desktop and mobile. Record the page URLs and the resources to clean up.
 
-**Done when** the page loads over HTTP with its web fonts and assets.
+**Done when** the page loads over HTTP with its web fonts and assets, and the mobile preview or its limitation is recorded.
 
 ## 2. Choose the pages
 
@@ -19,37 +19,41 @@ List the site's page types (home, index or category, detail, search, form, and a
 For every sample page, with the environment's browser or screenshot tool (a user's PREFERENCES.md may name one), capture:
 
 - desktop 1440x900 (or the browser's real window): the first viewport, then each scrolled screen down to the footer, at true viewport height
-- mobile 390x844: the same set. If the tool cannot resize its window, open `<url>/__frame?w=390&h=844&path=<page path>` from `Tools/Serve.ts`; the frame scrolls on its own, so scroll it with the tool's scroll or JS (`document.querySelector('iframe').contentWindow.scrollBy(0, 800)`)
+- mobile 390x844: the same set, using the document selected by the preview setup
 - the browser console and the failed network requests
 
 Check hover and focus states by hovering and tabbing through at least the navigation and the primary action. If the site has light and dark themes, capture the first screen of each.
 
-**Done when** you hold screenshots of every screen at both sizes for every sample page, plus the console and network results. If no screenshot tool exists, say so plainly, audit the code instead, and mark every visual item "not checked".
+For each sample with a headline or lead visual, reload with page JavaScript disabled and capture the first viewport at each available size. For reduced motion, activate `prefers-reduced-motion: reduce` before loading, capture the opening, and repeat representative interactions that trigger motion. Check that the headline remains readable and that non-essential motion is removed. Use the same preview targets as the normal views. Record the state, theme, viewport, and evidence with each capture. [Audit preview](../Preview.md) covers browser setup and cleanup.
+
+**Done when** the normal views, relevant JavaScript-off and reduced-motion views, and console and network results are captured or recorded as unavailable. If the browser cannot capture a required view, use the checklist's “Not checked” result for evidence that depends on it.
 
 ## 4. Measure
 
-Evaluate `Tools/Measure.js` in each sample page, at both sizes and in each theme: run the file's contents as an expression and call it with `document` (or the frame's `contentDocument`). It reports the rendered font, type sizes, contrast, motion CSS, headings, labels, images and touch targets. Treat its numbers as leads: confirm each flagged item against the screenshot or a direct measurement before marking it failed, and judge text marked "unknown" (over gradients and photos) by eye. The tool finishes CSS transitions before measuring, so a theme switch or hover fade reads at its settled color; text still under looping animation is counted in `contrast.skippedMidAnimation`, so judge it in the screenshot.
+Evaluate [Measure.js](../Tools/Measure.js) at each available size and in each theme. Run the file as an expression and pass the document chosen in the preview setup. Start at the top after fonts have settled. The tool finishes running CSS transitions before measuring and briefly inserts a font probe after collecting the other metrics. Use a preview tab prepared for the audit. Compare the reported typography, contrast, motion, headings, labels, images, and touch targets with the screenshots.
 
-**Done when** every sample page has measurements, and every flagged item is confirmed or dismissed with a reason.
+- Review the samples in `contrast.manualReview` and the text counted in `contrast.skippedMidAnimation` in the rendered view. These are gaps in the estimate. Confirm any flagged contrast failures against the rendered page.
+- For a font sample marked `unclear`, use the browser's rendered-font inspector on the original elements if available. Treat computed family names as declarations. Record any gap that remains.
+- For reduced-motion evidence, use the observed behavior in the reduced-motion view. `coverage.reducedMotion` records the active browser preference. `reducedMotionRule` is a hint from readable stylesheets. Capture motion before running the tool so finishing transitions cannot hide it. If measurement cannot run in the JavaScript-off view, use its screenshot and interaction evidence.
+
+If `coverage.deferredElements` is positive, scroll to the skipped sections, let them render, and measure again. Use `coverage.scrollY` to record where each snapshot was taken. Each report describes a single snapshot, so use the screenshots and section-specific evidence when combining findings. A `null` count means the browser could not detect deferred content. Record any remaining gaps in the audit evidence.
+
+**Done when** every available view has measurements, flagged items are confirmed or dismissed with reasons, and gaps are recorded.
 
 ## 5. Walk the checklist
 
-Look at the screenshots and go through `Checklist.md` item by item. Mark each pass, fail or not applicable, with the evidence (the screenshot, the measured value, the line of code). For each failure, find the cause in the source and name the file and line.
+Use the [checklist’s results](../Checklist.md) item by item with all applicable views. Keep the view, evidence, and any cause or limitation together.
 
-**Done when** every item in the checklist has a mark and evidence.
+**Done when** every item has a result with evidence or a reason.
 
-## 6. Remove one accessory
+## 6. Fix and re-check
 
-Name the one decoration that serves the brief least and remove it, or write one line for each remaining decoration on why it earns its place.
+In report-only mode, record the least useful decoration as a proposed change, or give a short reason for keeping each, then proceed to Report.
 
-**Done when** one element is cut or every decoration is justified.
+When the task includes fixes, remove the one decoration that serves the brief least or justify keeping each. Fix the confirmed failures in one focused pass, then re-capture and re-measure the affected views and update their results.
 
-## 7. Fix and re-check
+**Done when** the updated results cover all affected views and explain every remaining failure or evidence gap.
 
-When the user asked for a report only, skip to step 8. Otherwise fix every failure in one focused pass, then re-capture and re-measure the views the fixes touched and re-mark those items.
+## 7. Report
 
-**Done when** every item is pass or not applicable, or each remaining failure is listed for the user with the reason it stands.
-
-## 8. Report
-
-Give the user a short table: checklist section, result, evidence and source location for any failure or override. Lead with what fails, ordered by how many visitors it affects. Stop any server you started and close the tabs you opened.
+Lead with the failures ordered by how many visitors they affect. Give a short table with the checklist item, result, affected views, evidence, and any cause, override, or gap. Follow the cleanup steps in [Audit preview](../Preview.md).
