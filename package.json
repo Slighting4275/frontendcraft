@@ -1,0 +1,11 @@
+{
+  "name": "frontendcraft",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/Serve.test.mjs tests/Update.test.mjs tests/VerifyInstall.test.mjs tests/Hygiene.test.mjs",
+    "test:browser": "node --test tests/Audit.browser.mjs",
+    "verify": "node scripts/VerifyInstall.mjs skills",
+    "check": "npm test && npm run verify"
+  }
+}

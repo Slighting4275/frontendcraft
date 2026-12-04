@@ -135,7 +135,7 @@ If your agent only accepts attachments, provide the entire `skills/FrontendCraft
 - **Static preview server (`Tools/Serve.ts`):** Runs with either Bun or Node.js (`bun` or `node skills/FrontendCraft/Tools/Serve.ts <folder> [port]`) and generates mobile viewport frames via `--frame-url`.
 - **Browser measurement script (`Tools/Measure.js`):** Runs in the page’s browser context, automatically unwrapping `#frontendcraft-preview` on framed mobile previews, and reports typography, contrast, layout, motion, accessibility, copy, and rendered Search/GEO/AEO evidence in one call.
 - **Automatic skill updates (`Tools/Update.mjs`):** Uses Node.js and Git to check GitHub (falling back to GitLab) at the start of a FrontendCraft run. It updates installed copies cleanly with backup/rollback, skips `frontendcraft` source checkouts, fails open when offline, and can be disabled with `FRONTENDCRAFT_NO_AUTO_UPDATE=1` or a note in `PREFERENCES.md`.
-- **Test suites:** Run `node --test tests/Serve.test.mjs tests/Update.test.mjs tests/VerifyInstall.test.mjs` (and `node --test tests/Audit.browser.mjs` when Playwright and Chromium are available).
+- **Test suites:** Run `npm run check` (runs all Node unit, hygiene, and installation-verification checks) and `npm run test:browser` when Playwright and Chromium are available.
 - **Optional local integrations:** Claude PAI `PREFERENCES.md` and voice notifications are optional.
 
 ## Changelog and license

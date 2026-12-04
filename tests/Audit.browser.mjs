@@ -1,5 +1,6 @@
 // Run with Playwright and Chromium available: node --test tests/Audit.browser.mjs
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -8,7 +9,28 @@ import { after, before, test } from "node:test";
 import { PREVIEW_FRAME_ID, startPreviewServer } from "../skills/FrontendCraft/Tools/Serve.ts";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.FRONTENDCRAFT_PLAYWRIGHT_MODULE || "playwright");
+function loadPlaywright() {
+  if (process.env.FRONTENDCRAFT_PLAYWRIGHT_MODULE) {
+    return require(process.env.FRONTENDCRAFT_PLAYWRIGHT_MODULE);
+  }
+  try {
+    return require("playwright");
+  } catch (initialError) {
+    try {
+      const env = { ...process.env };
+      delete env.npm_config_prefix;
+      delete env.NPM_CONFIG_PREFIX;
+      const globalRoot = execFileSync(process.platform === "win32" ? "npm.cmd" : "npm", ["root", "-g"], {
+        encoding: "utf8",
+        env,
+      }).trim();
+      return require(join(globalRoot, "playwright"));
+    } catch {
+      throw initialError;
+    }
+  }
+}
+const { chromium } = loadPlaywright();
 const measure = readFileSync(new URL("../skills/FrontendCraft/Tools/Measure.js", import.meta.url), "utf8");
 
 let browser;
