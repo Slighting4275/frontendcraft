@@ -19,3 +19,20 @@ jobs:
         with:
           node-version: 24
       - run: npm run check
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Playwright and Chromium outside checkout
+        run: |
+          mkdir -p /tmp/frontendcraft-pw
+          npm --prefix /tmp/frontendcraft-pw install --no-audit --no-fund playwright
+          /tmp/frontendcraft-pw/node_modules/.bin/playwright install --with-deps chromium
+      - name: Run browser measurement suite
+        env:
+          FRONTENDCRAFT_PLAYWRIGHT_MODULE: /tmp/frontendcraft-pw/node_modules/playwright
+        run: npm run test:browser

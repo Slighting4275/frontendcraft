@@ -1,6 +1,6 @@
 # Audit
 
-Check rendered pages against the [checklist](../Checklist.md), covering visual quality, accessibility, and (for public pages intended for Google Search) technical SEO, GEO, and AEO. Carry the requested scope through the audit. In report-only mode, collect evidence and describe fixes. When the task includes fixes, make project edits in step 6.
+Check rendered pages against [Checklist.md](../Checklist.md) (using [Principles.md](../Principles.md) for visual taste, pacing, and palette drift), covering visual quality, accessibility, and (for public pages intended for Google Search) technical SEO, GEO, and AEO. Carry the requested scope through the audit. In report-only mode, collect evidence and describe fixes. When the task includes fixes, make project edits in step 6.
 
 ## 0. Verify Google Search guidance (public pages)
 

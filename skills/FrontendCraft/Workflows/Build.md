@@ -1,6 +1,6 @@
 # Build
 
-Design and build a page, screen or component. Each step ends on its completion criterion; move on only when it holds.
+Design and build a page, screen or component following [Principles.md](../Principles.md) and [Checklist.md](../Checklist.md). Each step ends on its completion criterion; move on only when it holds.
 
 ## 1. Ground the subject
 
@@ -16,7 +16,7 @@ In an existing codebase, list its framework, styling approach, design tokens and
 
 ## 3. Choose the opening
 
-Classify the format as content/tool or hero-led (see SKILL.md, "Open with the format's real first screen") and pick the first-screen form that fits this subject.
+Classify the format as content/tool or hero-led (see [Open with the format's real first screen](../Principles.md#open-with-the-formats-real-first-screen)) and pick the first-screen form that fits this subject.
 
 **Done when** the format class and the first-screen form are written in one sentence each.
 
@@ -29,20 +29,20 @@ Write a compact plan:
 - **Layout:** a one-sentence concept, alignment (left, centered, justified), and an ASCII wireframe of the first screen and one section below the fold at desktop and mobile widths.
 - **The bold element:** the one memorable thing.
 - **Motion:** the single orchestrated moment, if any, and which actions get responsive motion.
-- **Imagery:** its source, following the order in SKILL.md.
+- **Imagery:** its source, following the order in [Imagery earns its place](../Principles.md#imagery-earns-its-place).
 - **Search and structure (public pages only):** select the matching pattern from [`references/page-type-search-patterns.md`](../references/page-type-search-patterns.md) and [`references/geo-aeo-and-structured-data.md`](../references/geo-aeo-and-structured-data.md). Specify the canonical URL and redirect/sitemap rules, crawlable `<a href>` paths for lists/filters/pagination/maps (and which URL variants stay non-discoverable), direct-answer and sourcing structure, and eligible JSON-LD types verified against current Google documentation.
 
 **Done when** every applicable bullet has a concrete value.
 
 ## 5. Review the plan against the brief
 
-For each plan bullet, imagine a similar brief from a different client. If you would arrive at the same answer, it is a default rather than a choice: compare it against "Defaults versus choices" in SKILL.md, revise it, and write what changed and why.
+For each plan bullet, imagine a similar brief from a different client. If you would arrive at the same answer, it is a default rather than a choice: compare it against [Defaults versus choices](../Principles.md#defaults-versus-choices), revise it, and write what changed and why.
 
 **Done when** every bullet carries a reason tied to this subject, and each revision is written down.
 
 ## 6. Build
 
-Write the code from the revised plan to every applicable item in the [checklist](../Checklist.md), including the **Search, GEO, and AEO (public pages)** section when the site is public. Define tokens first, then semantic HTML and crawlable structure, then layout, then components, then motion and eligible JSON-LD. Use the subject's real content, written to "Words are design content" with direct answers, firsthand detail, and clear attribution where applicable.
+Write the code from the revised plan to every applicable item in the [checklist](../Checklist.md), including the **Search, GEO, and AEO (public pages)** section when the site is public. Define tokens first, then semantic HTML and crawlable structure, then layout, then components, then motion and eligible JSON-LD. Use the subject's real content, written to [Words are design content](../Principles.md#words-are-design-content) with direct answers, firsthand detail, and clear attribution where applicable.
 
 **Done when** the page runs locally without console errors and you believe every applicable checklist item holds.
 

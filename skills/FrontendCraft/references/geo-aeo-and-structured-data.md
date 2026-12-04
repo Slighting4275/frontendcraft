@@ -56,5 +56,5 @@ Google has retired several previously popular rich-result features. Do not pitch
 
 - **FAQ rich results (`FAQPage`):** Support ended in May 2026 (visible FAQs remain useful for readers, but do not promise FAQ rich results).
 - **How-To rich results (`HowTo`):** Retired earlier (2023).
-- **Practice Problem:** Retired in January 2026.
-- **Other retired types (2025):** Book Actions, Course Info, Claim Review, Estimated Salary, Learning Video, Special Announcement, and Vehicle Listing.
+- **Practice Problem (`Quiz`):** Retired in January 2026.
+- **Other retired types (2025):** Book Actions, Course Info, Claim Review (`ClaimReview`), Estimated Salary (`Occupation`), Learning Video, Special Announcement (`SpecialAnnouncement`), and Vehicle Listing.
