@@ -337,7 +337,7 @@
       .map((el) => el.getAttribute("href")?.trim() ?? "")
       .filter(Boolean);
     const retiredRichResultTypes = new Set([
-      "FAQPage", "HowTo", "Quiz", "ClaimReview", "SpecialAnnouncement",
+      "FAQPage", "HowTo", "Quiz", "ClaimReview", "SpecialAnnouncement", "Occupation",
     ]);
     const jsonLdScripts = [...doc.querySelectorAll('script[type="application/ld+json" i]')];
     const jsonLdTypes = [];

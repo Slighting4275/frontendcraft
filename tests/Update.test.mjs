@@ -151,6 +151,16 @@ test("falls back to secondary remote and fails open when all remotes are unreach
   assert.equal(renamedResult.status, "updated");
   assert.equal(renamedResult.remote, bare);
   assert.match(readFileSync(join(renamedDir, "SKILL.md"), "utf8"), /# Fallback ok/);
+
+  // When every reachable remote lacks skills/FrontendCraft, report status "error" (not "offline").
+  const missingAll = updateSkill(
+    installLocalSkill(join(root, "missing-upstream"), "FrontendCraft", {
+      "SKILL.md": "---\nname: FrontendCraft\ndescription: v0\n---\n# Old\n",
+    }),
+    { remotes: [emptyPrimary.bare] },
+  );
+  assert.equal(missingAll.status, "error");
+  assert.equal(missingAll.reason, "missing-upstream-skill");
 });
 
 test("leaves unrelated sibling skills untouched when updating FrontendCraft", (context) => {

@@ -2,8 +2,8 @@
 // Serve a static folder on 127.0.0.1 and offer a fixed-size viewport frame,
 // so browser tools that cannot resize their window can still check mobile layout.
 //
-//   bun Serve.ts <folder> [port]
-//   bun Serve.ts --frame-url <page-url> [width] [height]
+//   bun|node Serve.ts <folder> [port]
+//   bun|node Serve.ts --frame-url <page-url> [width] [height]
 
 import { realpathSync } from "node:fs";
 import { createServer } from "node:http";
@@ -66,7 +66,11 @@ export interface PreviewServer {
 const pagePath = (page: URL): string => page.pathname + page.search + page.hash;
 
 const parsePort = (value: number | string | undefined, fallback = DEFAULT_PORT): number => {
-  const port = value === undefined ? fallback : Number(value);
+  if (value === undefined) return fallback;
+  if (typeof value === "string" && value.trim() === "") {
+    throw new Error(`invalid port: ${value}`);
+  }
+  const port = Number(value);
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new Error(`invalid port: ${value}`);
   }

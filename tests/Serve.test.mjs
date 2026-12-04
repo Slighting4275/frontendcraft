@@ -137,21 +137,33 @@ test("starts and stops a loopback preview server programmatically and rejects ba
 
   await assert.rejects(() => startPreviewServer(join(root, "missing")), /not a folder/);
   await assert.rejects(() => startPreviewServer(root, { port: 70000 }), /invalid port/);
+  await assert.rejects(() => startPreviewServer(root, { port: "" }), /invalid port/);
+  await assert.rejects(() => startPreviewServer(root, { port: "   " }), /invalid port/);
 });
 
 test("CLI adapter supports --frame-url and rejects unsafe URLs", () => {
-  const ok = spawnSync(process.execPath, [servePath, "--frame-url", "http://127.0.0.1:4173/catalog/?a=1#top"], {
-    encoding: "utf8",
-  });
-  assert.equal(ok.status, 0, ok.stderr);
-  assert.equal(
-    new URL(ok.stdout.trim()).searchParams.get("path"),
-    "/catalog/?a=1#top",
-  );
+  const runtimes = [process.execPath];
+  if (
+    !process.execPath.toLowerCase().includes("bun") &&
+    spawnSync("bun", ["--version"], { encoding: "utf8" }).status === 0
+  ) {
+    runtimes.push("bun");
+  }
 
-  const bad = spawnSync(process.execPath, [servePath, "--frame-url", "http://example.com/"], {
-    encoding: "utf8",
-  });
-  assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /http:\/\/127\.0\.0\.1/);
+  for (const runtime of runtimes) {
+    const ok = spawnSync(runtime, [servePath, "--frame-url", "http://127.0.0.1:4173/catalog/?a=1#top"], {
+      encoding: "utf8",
+    });
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(
+      new URL(ok.stdout.trim()).searchParams.get("path"),
+      "/catalog/?a=1#top",
+    );
+
+    const bad = spawnSync(runtime, [servePath, "--frame-url", "http://example.com/"], {
+      encoding: "utf8",
+    });
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /http:\/\/127\.0\.0\.1/);
+  }
 });

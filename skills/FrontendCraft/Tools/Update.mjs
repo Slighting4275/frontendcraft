@@ -126,10 +126,10 @@ export function updateSkill(skillDir, options = {}) {
     return { status: "skipped", reason: "git-checkout" };
   }
 
-  const skillName = options.skillName ?? SKILL_NAME;
   const branch = options.branch ?? DEFAULT_BRANCH;
   const timeoutMs = options.timeoutMs ?? 8000;
   const fromCommit = readLocalCommit(targetDir);
+  let lastStatus = "offline";
   let lastReason = "unreachable";
 
   for (const remote of remotes) {
@@ -150,12 +150,14 @@ export function updateSkill(skillDir, options = {}) {
         env,
       );
       if (clone.status !== 0 || clone.error) {
+        lastStatus = "offline";
         lastReason = "clone-failed";
         continue;
       }
 
-      const fetchedSkill = join(stage, "skills", skillName);
+      const fetchedSkill = join(stage, "skills", SKILL_NAME);
       if (!isSkillDir(fetchedSkill)) {
+        lastStatus = "error";
         lastReason = "missing-upstream-skill";
         continue;
       }
@@ -174,7 +176,7 @@ export function updateSkill(skillDir, options = {}) {
     }
   }
 
-  return { status: "offline", reason: lastReason };
+  return { status: lastStatus, reason: lastReason };
 }
 
 function parseCliArgs(argv) {
