@@ -21,7 +21,7 @@ At the start of a FrontendCraft run (unless disabled in `PREFERENCES.md` or via 
 node "<skill dir>/Tools/Update.mjs"
 ```
 
-[`Tools/Update.mjs`](Tools/Update.mjs) checks GitHub first and falls back to GitLab. If it reports an update to `FrontendCraft` (and any installed sibling skill such as `ChromeExtensions`), re-read `SKILL.md` and the active workflow or references before continuing. When offline, already up to date, or running inside a git checkout, it exits `0` without blocking the task.
+[`Tools/Update.mjs`](Tools/Update.mjs) checks GitHub first and falls back to GitLab. If it reports an update to `FrontendCraft`, re-read `SKILL.md` and the active workflow or references before continuing. When offline, already up to date, or running inside a git checkout, it exits `0` without blocking the task.
 
 ## Voice Notification
 

@@ -21,7 +21,6 @@ export const DEFAULT_REMOTES = [
 ];
 export const DEFAULT_BRANCH = "main";
 export const VERSION_FILE = ".frontendcraft-version.json";
-const COMPANION_SKILLS = ["ChromeExtensions"];
 
 function runGit(args, timeoutMs, env) {
   return spawnSync("git", args, {
@@ -108,19 +107,6 @@ function mirrorWithRollback(sourceDir, targetDir) {
   }
 }
 
-function findInstalledCompanions(targetDir, primaryName) {
-  const skillsParentDir = dirname(targetDir);
-  const companions = [];
-  for (const name of COMPANION_SKILLS) {
-    if (name === primaryName) continue;
-    const dir = join(skillsParentDir, name);
-    if (isSkillDir(dir) && !isInsideGitCheckout(dir)) {
-      companions.push({ name, dir });
-    }
-  }
-  return companions;
-}
-
 export function updateSkill(skillDir, options = {}) {
   const env = options.env ?? process.env;
   if (isDisabled(env)) {
@@ -132,13 +118,11 @@ export function updateSkill(skillDir, options = {}) {
     return { status: "skipped", reason: "git-checkout" };
   }
 
-  const primaryName = basename(targetDir);
+  const skillName = basename(targetDir);
   const remotes = options.remotes ?? DEFAULT_REMOTES;
   const branch = options.branch ?? DEFAULT_BRANCH;
   const timeoutMs = options.timeoutMs ?? 8000;
-
-  const companions = findInstalledCompanions(targetDir, primaryName);
-  const primaryCommit = readLocalCommit(targetDir);
+  const fromCommit = readLocalCommit(targetDir);
   let lastReason = "unreachable";
 
   for (const remote of remotes) {
@@ -147,16 +131,7 @@ export function updateSkill(skillDir, options = {}) {
     const remoteCommit = ls.stdout.trim().split(/\s+/)[0];
     if (!remoteCommit || !/^[0-9a-f]{40}$/i.test(remoteCommit)) continue;
 
-    const staleTargets = [];
-    if (primaryCommit !== remoteCommit) {
-      staleTargets.push({ name: primaryName, dir: targetDir });
-    }
-    for (const companion of companions) {
-      if (readLocalCommit(companion.dir) !== remoteCommit) {
-        staleTargets.push(companion);
-      }
-    }
-    if (staleTargets.length === 0) {
+    if (fromCommit === remoteCommit) {
       return { status: "up-to-date", commit: remoteCommit, remote };
     }
 
@@ -172,27 +147,19 @@ export function updateSkill(skillDir, options = {}) {
         continue;
       }
 
-      const fetchedSkillsRoot = join(stage, "skills");
-      const fetchedPrimary = join(fetchedSkillsRoot, primaryName);
-      if (!isSkillDir(fetchedPrimary)) {
+      const fetchedSkill = join(stage, "skills", skillName);
+      if (!isSkillDir(fetchedSkill)) {
         return { status: "error", reason: "missing-upstream-skill", remote };
       }
 
-      const updatedSkills = [];
-      for (const target of staleTargets) {
-        const upstreamDir = join(fetchedSkillsRoot, target.name);
-        if (!isSkillDir(upstreamDir)) continue;
-        mirrorWithRollback(upstreamDir, target.dir);
-        writeVersionFile(target.dir, remoteCommit, branch, remote);
-        updatedSkills.push(target.name);
-      }
+      mirrorWithRollback(fetchedSkill, targetDir);
+      writeVersionFile(targetDir, remoteCommit, branch, remote);
 
       return {
         status: "updated",
-        fromCommit: primaryCommit,
+        fromCommit,
         toCommit: remoteCommit,
         remote,
-        updatedSkills,
       };
     } finally {
       rmSync(stage, { recursive: true, force: true });
@@ -236,15 +203,16 @@ function runCli(argv) {
   }
 
   const skillDir = dirname(dirname(fileURLToPath(import.meta.url)));
+  const skillName = basename(skillDir);
   const result = updateSkill(skillDir, { remotes: parsed.remotes, branch: parsed.branch });
 
   if (result.status === "updated") {
     const from = result.fromCommit ? `${result.fromCommit.slice(0, 7)} -> ` : "";
     console.log(
-      `Updated ${result.updatedSkills.join(", ")} (${from}${result.toCommit.slice(0, 7)}) from ${result.remote}`,
+      `Updated ${skillName} (${from}${result.toCommit.slice(0, 7)}) from ${result.remote}`,
     );
   } else if (result.status === "up-to-date") {
-    console.log(`${basename(skillDir)} is up to date (${result.commit.slice(0, 7)})`);
+    console.log(`${skillName} is up to date (${result.commit.slice(0, 7)})`);
   } else if (result.status === "skipped") {
     const why =
       result.reason === "git-checkout"

@@ -131,23 +131,24 @@ test("ignores fenced blocks, inline code spans, external links, and supports leg
 
 test("verifies the real repository skills tree and CLI exit status", (context) => {
   const realSkills = discoverSkills(DEFAULT_SOURCE_DIR);
-  assert.deepEqual(realSkills, ["ChromeExtensions", "FrontendCraft"]);
+  assert.deepEqual(realSkills, ["FrontendCraft"]);
 
   const report = verifyInstallation(DEFAULT_SOURCE_DIR);
   assert.equal(report.ok, true, JSON.stringify(report.results, null, 2));
 
   const tempDest = mkdtempSync(join(tmpdir(), "frontendcraft cli "));
   context.after(() => rmSync(tempDest, { recursive: true, force: true }));
-  cpSync(join(DEFAULT_SOURCE_DIR, "ChromeExtensions"), join(tempDest, "ChromeExtensions"), { recursive: true });
+  cpSync(join(DEFAULT_SOURCE_DIR, "FrontendCraft"), join(tempDest, "FrontendCraft"), { recursive: true });
 
-  const okCli = spawnSync(process.execPath, [verifierPath, tempDest, "ChromeExtensions"], { encoding: "utf8" });
+  const okCli = spawnSync(process.execPath, [verifierPath, tempDest, "FrontendCraft"], { encoding: "utf8" });
   assert.equal(okCli.status, 0, okCli.stderr);
-  assert.match(okCli.stdout, /Verified .*ChromeExtensions/);
+  assert.match(okCli.stdout, /Verified .*FrontendCraft/);
 
   const unknownCli = spawnSync(process.execPath, [verifierPath, tempDest, "NoSuchSkill"], { encoding: "utf8" });
   assert.equal(unknownCli.status, 1);
   assert.match(unknownCli.stderr, /Unknown skill/);
 
+  rmSync(join(tempDest, "FrontendCraft", "SKILL.md"));
   const badCli = spawnSync(process.execPath, [verifierPath, tempDest], { encoding: "utf8" });
   assert.equal(badCli.status, 1);
   assert.match(badCli.stderr, /Missing file SKILL\.md/);

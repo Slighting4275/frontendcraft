@@ -90,7 +90,6 @@ test("pulls newer upstream commit, removes upstream-deleted files, and reports u
   const first = updateSkill(skillDir, { remotes: [bare] });
   assert.equal(first.status, "updated");
   assert.equal(first.toCommit, initialSha);
-  assert.deepEqual(first.updatedSkills, ["FrontendCraft"]);
   assert.match(readFileSync(join(skillDir, "SKILL.md"), "utf8"), /# v1/);
 
   const second = updateSkill(skillDir, { remotes: [bare] });
@@ -142,14 +141,10 @@ test("falls back to secondary remote and fails open when all remotes are unreach
   assert.match(readFileSync(join(skillDir, "SKILL.md"), "utf8"), /# Fallback ok/);
 });
 
-test("updates installed sibling ChromeExtensions (even if added after FrontendCraft) without touching unrelated or missing siblings", (context) => {
+test("leaves unrelated sibling skills untouched when updating FrontendCraft", (context) => {
   const { root, bare, initialSha } = makeUpstreamRepo(context, {
     FrontendCraft: {
       "SKILL.md": "---\nname: FrontendCraft\ndescription: fc v1\n---\n# FC v1\n",
-    },
-    ChromeExtensions: {
-      "SKILL.md": "---\nname: ChromeExtensions\ndescription: ce v1\n---\n# CE v1\n",
-      "references/Permissions.md": "# Permissions v1\n",
     },
     UnrelatedLocal: {
       "SKILL.md": "---\nname: UnrelatedLocal\ndescription: upstream\n---\n# Upstream\n",
@@ -164,29 +159,11 @@ test("updates installed sibling ChromeExtensions (even if added after FrontendCr
     "SKILL.md": "---\nname: UnrelatedLocal\ndescription: local\n---\n# Keep Local\n",
   });
 
-  // First update with only FrontendCraft installed does not install ChromeExtensions or touch unrelated skills.
-  const first = updateSkill(fcDir, { remotes: [bare] });
-  assert.equal(first.status, "updated");
-  assert.deepEqual(first.updatedSkills, ["FrontendCraft"]);
-  assert.equal(existsSync(join(installedRoot, "ChromeExtensions")), false);
+  const result = updateSkill(fcDir, { remotes: [bare] });
+  assert.equal(result.status, "updated");
+  assert.equal(result.toCommit, initialSha);
+  assert.match(readFileSync(join(fcDir, "SKILL.md"), "utf8"), /# FC v1/);
   assert.match(readFileSync(join(unrelatedDir, "SKILL.md"), "utf8"), /# Keep Local/);
-
-  // Adding an older sibling ChromeExtensions later still triggers its update even though FrontendCraft is already at initialSha.
-  const ceDir = installLocalSkill(installedRoot, "ChromeExtensions", {
-    "SKILL.md": "---\nname: ChromeExtensions\ndescription: ce v0\n---\n# CE v0\n",
-    "Stale.md": "# Stale\n",
-  });
-
-  const second = updateSkill(fcDir, { remotes: [bare] });
-  assert.equal(second.status, "updated");
-  assert.equal(second.toCommit, initialSha);
-  assert.deepEqual(second.updatedSkills, ["ChromeExtensions"]);
-  assert.match(readFileSync(join(ceDir, "SKILL.md"), "utf8"), /# CE v1/);
-  assert.equal(existsSync(join(ceDir, "references", "Permissions.md")), true);
-  assert.equal(existsSync(join(ceDir, "Stale.md")), false);
-
-  const third = updateSkill(fcDir, { remotes: [bare] });
-  assert.equal(third.status, "up-to-date");
 });
 
 test("skips updates when disabled by env or when skill resides inside a git checkout", (context) => {
