@@ -5,73 +5,124 @@
 //   bun Serve.ts <folder> [port]
 //   bun Serve.ts --frame-url <page-url> [width] [height]
 
-import { resolve, sep } from "node:path";
-import { stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { extname, resolve, sep } from "node:path";
+import { readFile, stat } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
-const [folderArg, portArg, widthArg, heightArg] = process.argv.slice(2);
-if (!folderArg || folderArg === "--help" || folderArg === "-h") {
-  console.log("usage: bun Serve.ts <folder> [port]   (default: 4173, use 0 for a free port)");
-  console.log("       bun Serve.ts --frame-url <page-url> [width] [height]");
-  process.exit(folderArg ? 0 : 1);
+export const PREVIEW_FRAME_ID = "frontendcraft-preview";
+export const PREVIEW_FRAME_PATH = "/__frame";
+export const DEFAULT_FRAME_WIDTH = 390;
+export const DEFAULT_FRAME_HEIGHT = 844;
+export const DEFAULT_PORT = 4173;
+
+const MIN_DIMENSION = 200;
+const MAX_DIMENSION = 4000;
+
+const CONTENT_TYPES: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
+  ".gif": "image/gif",
+  ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".txt": "text/plain; charset=utf-8",
+  ".webp": "image/webp",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".xml": "application/xml; charset=utf-8",
+};
+
+export interface FrameDimensions {
+  width?: number | string | null;
+  height?: number | string | null;
 }
 
-const defaultWidth = 390;
-const defaultHeight = 844;
-const dimension = (value: string | null | undefined, fallback: number) => {
-  const size = Number(value ?? fallback);
-  return Number.isInteger(size) && size >= 200 && size <= 4000 ? size : fallback;
+export interface PreviewServer {
+  root: string;
+  port: number;
+  siteUrl: URL;
+  mobileUrl: URL;
+  frameUrl(routeOrUrl: string | URL, dimensions?: FrameDimensions): URL;
+  stop(): Promise<void>;
+}
+
+const pagePath = (page: URL): string => page.pathname + page.search + page.hash;
+
+const parseDimension = (value: number | string | null | undefined, fallback: number): number => {
+  if (value === null || value === undefined || value === "") return fallback;
+  const size = Number(value);
+  return Number.isInteger(size) && size >= MIN_DIMENSION && size <= MAX_DIMENSION ? size : fallback;
 };
-const pagePath = (page: URL) => page.pathname + page.search + page.hash;
-function frameUrl(page: URL, width = defaultWidth, height = defaultHeight): URL {
-  const frame = new URL("/__frame", page);
-  frame.search = new URLSearchParams({ w: String(width), h: String(height), path: pagePath(page) }).toString();
+
+const escapeAttr = (value: string): string =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+// Single validator for both CLI --frame-url and HTTP /__frame requests.
+function parseSafeLoopbackPage(raw: string | URL, base?: URL): URL | null {
+  let page: URL;
+  if (raw instanceof URL) {
+    page = raw;
+  } else if (base) {
+    if (!raw.startsWith("/") || !URL.canParse(raw, base)) return null;
+    page = new URL(raw, base);
+    if (page.origin !== base.origin) return null;
+  } else {
+    if (!raw || !URL.canParse(raw)) return null;
+    page = new URL(raw);
+  }
+  if (
+    page.protocol !== "http:" ||
+    page.hostname !== "127.0.0.1" ||
+    page.username ||
+    page.password ||
+    page.pathname.startsWith("//") ||
+    page.pathname === PREVIEW_FRAME_PATH
+  ) {
+    return null;
+  }
+  return page;
+}
+
+export function buildFrameUrl(pageUrl: string | URL, dimensions: FrameDimensions = {}): URL {
+  const page = parseSafeLoopbackPage(pageUrl);
+  if (!page) {
+    throw new Error("Use a page URL from the FrontendCraft static preview server at http://127.0.0.1.");
+  }
+  const width = parseDimension(dimensions.width, DEFAULT_FRAME_WIDTH);
+  const height = parseDimension(dimensions.height, DEFAULT_FRAME_HEIGHT);
+  const frame = new URL(PREVIEW_FRAME_PATH, page);
+  frame.search = new URLSearchParams({
+    w: String(width),
+    h: String(height),
+    path: pagePath(page),
+  }).toString();
   return frame;
 }
 
-if (folderArg === "--frame-url") {
-  const page = portArg && URL.canParse(portArg) ? new URL(portArg) : null;
-  if (!page || page.protocol !== "http:" || page.hostname !== "127.0.0.1" ||
-      page.username || page.password || page.pathname.startsWith("//") || page.pathname === "/__frame") {
-    console.error("Use a page URL from the FrontendCraft static preview server at http://127.0.0.1.");
-    process.exit(1);
-  }
-  console.log(frameUrl(page, dimension(widthArg, defaultWidth), dimension(heightArg, defaultHeight)).href);
-  process.exit(0);
-}
-
-const root = resolve(folderArg);
-const port = Number(portArg ?? 4173);
-if (!Number.isInteger(port) || port < 0 || port > 65535) {
-  console.error(`invalid port: ${portArg}`);
-  process.exit(1);
-}
-if (!(await stat(root).catch(() => null))?.isDirectory()) {
-  console.error(`not a folder: ${root}`);
-  process.exit(1);
-}
-
-const escapeAttr = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-
-function framePage(url: URL): Response {
-  const w = dimension(url.searchParams.get("w"), defaultWidth);
-  const h = dimension(url.searchParams.get("h"), defaultHeight);
+function renderFramePage(url: URL): Response {
+  const w = parseDimension(url.searchParams.get("w"), DEFAULT_FRAME_WIDTH);
+  const h = parseDimension(url.searchParams.get("h"), DEFAULT_FRAME_HEIGHT);
   const target = url.searchParams.get("path") ?? "/";
-  const page = target.startsWith("/") && URL.canParse(target, url) ? new URL(target, url) : null;
-  const path = page && page.origin === url.origin && !page.pathname.startsWith("//") && page.pathname !== "/__frame"
-    ? pagePath(page)
-    : "/";
+  const page = parseSafeLoopbackPage(target, url);
+  const path = page ? pagePath(page) : "/";
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>${w}x${h} frame</title>
 <style>html,body{margin:0;background:#8a8f98}body{display:grid;place-items:start center;padding:16px}
 iframe{width:${w}px;height:${h}px;border:0;background:#fff;box-shadow:0 0 0 1px #0004}</style></head>
-<body><iframe id="frontendcraft-preview" src="${escapeAttr(path)}" title="Page at ${w} by ${h}"></iframe></body></html>`;
+<body><iframe id="${PREVIEW_FRAME_ID}" src="${escapeAttr(path)}" title="Page at ${w} by ${h}"></iframe></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
-type Hit = { file: string } | { redirect: string } | null;
+type LookupHit = { file: string } | { redirect: string } | null;
 
-async function lookup(pathname: string): Promise<Hit> {
+async function lookupFile(root: string, pathname: string): Promise<LookupHit> {
   let decoded: string;
   try {
     decoded = decodeURIComponent(pathname);
@@ -91,24 +142,156 @@ async function lookup(pathname: string): Promise<Hit> {
   return null;
 }
 
-const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port,
-  async fetch(req) {
+async function fileResponse(filePath: string): Promise<Response> {
+  if (typeof Bun !== "undefined") {
+    return new Response(Bun.file(filePath), { headers: { "cache-control": "no-store" } });
+  }
+  const bytes = await readFile(filePath);
+  const contentType = CONTENT_TYPES[extname(filePath).toLowerCase()] ?? "application/octet-stream";
+  return new Response(bytes, {
+    headers: { "cache-control": "no-store", "content-type": contentType },
+  });
+}
+
+export function createPreviewHandler(rootDir: string): (req: Request) => Promise<Response> {
+  const root = resolve(rootDir);
+  return async (req: Request): Promise<Response> => {
     const url = new URL(req.url);
-    if (url.pathname === "/__frame") return framePage(url);
-    const hit = await lookup(url.pathname);
+    if (url.pathname === PREVIEW_FRAME_PATH) return renderFramePage(url);
+    const hit = await lookupFile(root, url.pathname);
     if (!hit) return new Response("Not found", { status: 404 });
     if ("redirect" in hit) {
       // One leading slash only, so "//host/" can never become a redirect to another site.
       const location = hit.redirect.replace(/^\/+/, "/") + url.search;
       return new Response(null, { status: 301, headers: { location } });
     }
-    return new Response(Bun.file(hit.file), { headers: { "cache-control": "no-store" } });
-  },
-});
+    return fileResponse(hit.file);
+  };
+}
 
-console.log(`serving ${root}`);
-const site = new URL(`http://127.0.0.1:${server.port}/`);
-console.log(`site:   ${site.href}`);
-console.log(`mobile: ${frameUrl(site).href}`);
+export async function startPreviewServer(
+  rootDir: string,
+  options: { port?: number } = {},
+): Promise<PreviewServer> {
+  const root = resolve(rootDir);
+  const port = options.port ?? DEFAULT_PORT;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`invalid port: ${port}`);
+  }
+  if (!(await stat(root).catch(() => null))?.isDirectory()) {
+    throw new Error(`not a folder: ${root}`);
+  }
+
+  const handleRequest = createPreviewHandler(root);
+  let actualPort: number;
+  let stopServer: () => Promise<void>;
+
+  if (typeof Bun !== "undefined") {
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port,
+      fetch: handleRequest,
+    });
+    actualPort = server.port;
+    stopServer = async () => {
+      await server.stop(true);
+    };
+  } else {
+    const server = createServer(async (req, res) => {
+      const host = req.headers.host || `127.0.0.1:${actualPort}`;
+      const request = new Request(`http://${host}${req.url || "/"}`, { method: req.method });
+      const response = await handleRequest(request);
+      const headers: Record<string, string> = {};
+      response.headers.forEach((value, key) => {
+        headers[key] = value;
+      });
+      res.writeHead(response.status, headers);
+      if (response.body) {
+        const buffer = Buffer.from(await response.arrayBuffer());
+        res.end(buffer);
+      } else {
+        res.end();
+      }
+    });
+    await new Promise<void>((resolveListen, rejectListen) => {
+      server.once("error", rejectListen);
+      server.listen(port, "127.0.0.1", () => {
+        server.off("error", rejectListen);
+        resolveListen();
+      });
+    });
+    actualPort = (server.address() as AddressInfo).port;
+    stopServer = () =>
+      new Promise<void>((resolveClose, rejectClose) => {
+        server.close((error) => (error ? rejectClose(error) : resolveClose()));
+      });
+  }
+
+  const siteUrl = new URL(`http://127.0.0.1:${actualPort}/`);
+  const frameUrl = (routeOrUrl: string | URL, dimensions?: FrameDimensions) => {
+    const resolved =
+      routeOrUrl instanceof URL
+        ? routeOrUrl
+        : routeOrUrl.startsWith("/")
+          ? new URL(routeOrUrl, siteUrl)
+          : routeOrUrl;
+    return buildFrameUrl(resolved, dimensions);
+  };
+
+  return {
+    root,
+    port: actualPort,
+    siteUrl,
+    mobileUrl: buildFrameUrl(siteUrl),
+    frameUrl,
+    stop: stopServer,
+  };
+}
+
+async function runCli(argv: string[]): Promise<number> {
+  const [command, ...rest] = argv;
+  if (!command || command === "--help" || command === "-h") {
+    console.log("usage: bun Serve.ts <folder> [port]   (default: 4173, use 0 for a free port)");
+    console.log("       bun Serve.ts --frame-url <page-url> [width] [height]");
+    return command ? 0 : 1;
+  }
+
+  if (command === "--frame-url") {
+    const [pageUrlArg, widthArg, heightArg] = rest;
+    try {
+      const url = buildFrameUrl(pageUrlArg ?? "", { width: widthArg, height: heightArg });
+      console.log(url.href);
+      return 0;
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 1;
+    }
+  }
+
+  const [portArg] = rest;
+  const port = portArg === undefined ? DEFAULT_PORT : Number(portArg);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    console.error(`invalid port: ${portArg}`);
+    return 1;
+  }
+
+  try {
+    const preview = await startPreviewServer(command, { port });
+    console.log(`serving ${preview.root}`);
+    console.log(`site:   ${preview.siteUrl.href}`);
+    console.log(`mobile: ${preview.mobileUrl.href}`);
+    return -1; // Keep running until terminated.
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
+}
+
+const isMain =
+  (typeof import.meta.main === "boolean" && import.meta.main) ||
+  (Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url));
+
+if (isMain) {
+  const code = await runCli(process.argv.slice(2));
+  if (code >= 0) process.exit(code);
+}

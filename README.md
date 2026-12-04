@@ -1,10 +1,10 @@
 # FrontendCraft
 
-FrontendCraft helps coding agents design, build, and audit web interfaces. It includes Modern Web Guidance for browser APIs, compatibility, fallbacks, and legacy-pattern scans. ChromeExtensions is a companion skill for building Manifest V3 extensions and preparing Chrome Web Store submissions.
+FrontendCraft helps coding agents design, build, and audit web interfaces, with integrated Google SEO, generative engine optimization (GEO), and answer engine optimization (AEO) for public pages. It includes Modern Web Guidance for browser APIs, compatibility, fallbacks, and legacy-pattern scans. ChromeExtensions is a companion skill for building Manifest V3 extensions and preparing Chrome Web Store submissions.
 
 | Skill | Use it for |
 | --- | --- |
-| [FrontendCraft](skills/FrontendCraft/SKILL.md) | Web design, HTML, CSS, client-side JavaScript, browser compatibility, and desktop and mobile audits |
+| [FrontendCraft](skills/FrontendCraft/SKILL.md) | Web design, HTML, CSS, client-side JavaScript, browser compatibility, desktop and mobile audits, and Google SEO, GEO, and AEO for public pages |
 | [ChromeExtensions](skills/ChromeExtensions/SKILL.md) | Chrome extension development, debugging, and publishing |
 
 ## Install

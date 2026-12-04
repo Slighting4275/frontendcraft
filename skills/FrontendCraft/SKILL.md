@@ -1,6 +1,6 @@
 ---
 name: FrontendCraft
-description: Design and audit web UI. USE WHEN HTML, CSS, client-side JavaScript, web design, browser compatibility, modernization or visual QA. Build or redesign sites, landing pages, dashboards and components. Choose palette, typography, layout and motion. Check desktop and mobile renders. Also routes Modern Web Guidance. For Claude Design use Webdesign, for static images or diagrams use Art, and for standalone design tokens use design-system.
+description: Design, build, and audit web UI, Google SEO, GEO, and AEO for public pages. USE WHEN HTML, CSS, client-side JavaScript, web design, browser compatibility, modernization, visual QA, technical SEO, AI Overviews/AI Mode (GEO/AEO), structured data, or search verification. Build or redesign sites, landing pages, storefronts, directories, interactive maps, dashboards, and components. Choose palette, typography, layout, and motion. Check desktop and mobile renders and public-page search readiness in one workflow. Also routes Modern Web Guidance. For Claude Design use Webdesign, for static images or diagrams use Art, and for standalone design tokens use design-system.
 license: Apache-2.0 (LICENSE.txt; see Attribution)
 effort: medium
 ---
@@ -32,11 +32,28 @@ For HTML, CSS or client-side JavaScript work, open [Modern Web Guidance](Workflo
 
 | Workflow | Trigger | File |
 |----------|---------|------|
-| **Build** | new page, new screen or component, redesign | [`Workflows/Build.md`](Workflows/Build.md) |
-| **Audit** | review, polish or pre-delivery check of existing UI; also the last step of Build | [`Workflows/Audit.md`](Workflows/Audit.md) |
+| **Build** | new page, new screen or component, redesign (includes public-page search architecture and eligible structured data) | [`Workflows/Build.md`](Workflows/Build.md) |
+| **Audit** | review, polish, visual QA, or Google SEO/GEO/AEO verification of existing UI; also the last step of Build | [`Workflows/Audit.md`](Workflows/Audit.md) |
 | **ModernWebGuidance** | frontend implementation, platform advice, compatibility and fallbacks, or broad modernization | [`Workflows/ModernWebGuidance.md`](Workflows/ModernWebGuidance.md) |
 
-Measurable rules live in one place: [`Checklist.md`](Checklist.md). Build builds to it; Audit checks against it.
+Measurable rules live in one place: [`Checklist.md`](Checklist.md). Build builds to it; Audit checks against it. Handle design, implementation, and Google Search/GEO/AEO verification inside FrontendCraft without handing off to a separate SEO skill.
+
+## Search, GEO, and AEO for public pages
+
+When a page or site is public and intended for Google Search, weave search readiness into planning, implementation, and Audit. Mark the search checklist section `Not applicable` for private apps, authenticated workspaces, or intentionally `noindex` pages.
+
+- **Foundations first:** Cover crawlable HTML and `<a href>` links, JS rendering, indexing, canonicals, redirects, sitemaps, mobile parity, Core Web Vitals, and eligible structured data.
+- **AI Overviews and AI Mode (GEO/AEO):** Prioritize direct answers, original or firsthand information where available, clear sourcing, accurate attribution, and visible FAQs only when they help readers.
+- **Recheck official Google docs before every search audit:** Verify current Google support before recommending rich results, special AI markup, or files like `llms.txt`; if browsing is unavailable, use `references/` and flag items needing live verification.
+- **Keep observation scopes separate:** Distinguish `HTTP/HTML` and `Rendered browser` observations from Google's indexed state; use authorized Search Console data (including the Generative AI performance report) when available.
+
+Load detailed guidance from `references/` by topic:
+
+| Reference | When to read | File |
+|-----------|--------------|------|
+| **Google Search foundations & reporting** | official docs to recheck, technical SEO, Core Web Vitals, Search Console & Generative AI report, required finding fields | [`references/google-search-foundations.md`](references/google-search-foundations.md) |
+| **GEO, AEO, and structured data** | AI Overviews/AI Mode content patterns, mythbusting (`llms.txt`), current Search Gallery eligibility | [`references/geo-aeo-and-structured-data.md`](references/geo-aeo-and-structured-data.md) |
+| **Page-type search patterns** | service/location, articles/docs, ecommerce product/category & filters, directories, interactive maps | [`references/page-type-search-patterns.md`](references/page-type-search-patterns.md) |
 
 ## Principles
 
@@ -110,31 +127,34 @@ Words exist to make the interface easier to understand and use. Write from the u
 - **Modern color syntax breaks naive contrast math.** Computed colors arrive as `oklch()`, `lab()` or `color(srgb ...)`, and panels are often translucent. Convert through a canvas and composite layers, as `Tools/Measure.js` does; read text over gradients and photos by eye.
 - **`content-visibility: auto` clips paint.** It implies paint containment, so a section's full-width band (`::before` at `100vw`) and its children's shadows stop at the section's box. The page looks boxed in while the CSS looks right. Put it on an inner wrapper or leave small sections without it.
 - **Colors measured mid-transition are wrong.** Right after a theme switch or hover, `transition-colors` reports an in-between color, and contrast math flags a false failure. Waiting does not help in a background tab, where the browser pauses animation clocks. `Tools/Measure.js` finishes CSS transitions before it measures.
-- **A browser tool that cannot resize its window** can still check mobile layout: a 390 px wide iframe gets its own media queries. Use `Tools/Serve.ts` and open `/__frame?w=390&h=844&path=/`.
+- **A browser tool that cannot resize its window** can still check mobile layout using `Tools/Serve.ts --frame-url` as documented in [`Preview.md`](Preview.md). `Tools/Measure.js` automatically unwraps the preview frame when invoked on `document`.
+- **Click-only pagination, filters, and map markers hide pages from Googlebot.** Crawlers follow `<a href>` links, not JS click handlers or pan/zoom gestures. Back interactive lists and maps with accessible HTML results, crawlable detail/pagination links, and self-referencing canonicals per page.
+- **HTTP `200` and valid HTML do not prove Google indexed a page.** Keep HTTP/browser observations separate from Google's indexed state, which requires authorized Search Console data.
 
 ## Examples
 
-**Example 1: new landing page**
+**Example 1: new public landing or service page**
 ```
 User: "Build a landing page for a small-batch smoked salmon company."
-→ Build: subject, audience and job stated; hero-led format
-→ Plan: palette, type, ASCII wireframe; review rejects cream plus terracotta for a cold-water slate and smoke palette
-→ Build, then Audit at 1440x900 and 390x844 against Checklist.md
+→ Build: subject, audience, primary job, and public-page type stated; hero-led format
+→ Plan: palette, type, ASCII wireframe, plus search architecture (canonical URL, direct-answer copy, eligible Product/Organization JSON-LD)
+→ Build, then Audit at 1440x900 and 390x844 against Checklist.md (visual, accessibility, and Google SEO/GEO/AEO)
 ```
 
-**Example 2: app screen**
+**Example 2: app screen (private workspace)**
 ```
 User: "Redesign the settings screen of my job tracker."
-→ Build: tool format, opens straight into the controls; existing tokens reused
+→ Build: tool format, opens straight into the controls; existing tokens reused; search section marked Not applicable
 → Every control state, empty and error states, segmented toggles instead of button clusters
 → Audit with the checklist; findings fixed in one pass
 ```
 
-**Example 3: polish pass**
+**Example 3: visual and search audit**
 ```
-User: "This page feels generic, check it before I ship."
-→ Audit: serve, capture desktop and mobile, walk Checklist.md item by item
-→ Report a pass/fail table with evidence, fix failures, re-capture
+User: "Audit my public storefront and interactive locator before launch."
+→ Audit: recheck official Google docs (or flag offline fallback), serve, capture desktop and mobile, inspect raw HTML vs. rendered DOM
+→ Walk Checklist.md item by item, including crawlable links, filter/map URL variants, Core Web Vitals, direct answers, and eligible structured data
+→ Report failures with URL/template, observation scope, evidence, priority, fix, and verification; fix failures and re-verify
 ```
 
 ## Attribution

@@ -4,9 +4,9 @@ Design and build a page, screen or component. Each step ends on its completion c
 
 ## 1. Ground the subject
 
-Write one line each for the subject, the audience and the page's primary job. When the brief leaves any of them open, propose a concrete answer and confirm it with the user before designing; when the user has asked you to proceed without questions, state the assumption and continue.
+Write one line each for the subject, the audience, the page's primary job, and whether the page is a **public page intended for Google Search** (naming its page type: service/location, article/docs, ecommerce product/category, directory, interactive map, or non-indexed app/workspace). When the brief leaves any of them open, propose a concrete answer and confirm it with the user before designing; when the user has asked you to proceed without questions, state the assumption and continue.
 
-**Done when** all three lines are written and either confirmed or stated as assumptions.
+**Done when** all four items are written and either confirmed or stated as assumptions.
 
 ## 2. Read the environment
 
@@ -30,8 +30,9 @@ Write a compact plan:
 - **The bold element:** the one memorable thing.
 - **Motion:** the single orchestrated moment, if any, and which actions get responsive motion.
 - **Imagery:** its source, following the order in SKILL.md.
+- **Search and structure (public pages only):** select the matching pattern from [`references/page-type-search-patterns.md`](../references/page-type-search-patterns.md) and [`references/geo-aeo-and-structured-data.md`](../references/geo-aeo-and-structured-data.md). Specify the canonical URL and redirect/sitemap rules, crawlable `<a href>` paths for lists/filters/pagination/maps (and which URL variants stay non-discoverable), direct-answer and sourcing structure, and eligible JSON-LD types verified against current Google documentation.
 
-**Done when** every bullet has a concrete value.
+**Done when** every applicable bullet has a concrete value.
 
 ## 5. Review the plan against the brief
 
@@ -41,9 +42,9 @@ For each plan bullet, imagine a similar brief from a different client. If you wo
 
 ## 6. Build
 
-Write the code from the revised plan to every item in the [checklist](../Checklist.md). Define tokens first, then layout, then components, then motion. Use the subject's real content, written to "Words are design content".
+Write the code from the revised plan to every applicable item in the [checklist](../Checklist.md), including the **Search, GEO, and AEO (public pages)** section when the site is public. Define tokens first, then semantic HTML and crawlable structure, then layout, then components, then motion and eligible JSON-LD. Use the subject's real content, written to "Words are design content" with direct answers, firsthand detail, and clear attribution where applicable.
 
-**Done when** the page runs locally without console errors and you believe every checklist item holds.
+**Done when** the page runs locally without console errors and you believe every applicable checklist item holds.
 
 ## 7. Audit
 

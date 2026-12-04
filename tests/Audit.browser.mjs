@@ -1,19 +1,34 @@
-// Run with Playwright, Chromium, and Bun available: node --test tests/Audit.browser.mjs
+// Run with Playwright and Chromium available: node --test tests/Audit.browser.mjs
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
-import { once } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
-import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { after, before, test } from "node:test";
+import { PREVIEW_FRAME_ID, startPreviewServer } from "../skills/FrontendCraft/Tools/Serve.ts";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.FRONTENDCRAFT_PLAYWRIGHT_MODULE || "playwright");
-const serve = fileURLToPath(new URL("../skills/FrontendCraft/Tools/Serve.ts", import.meta.url));
 const measure = readFileSync(new URL("../skills/FrontendCraft/Tools/Measure.js", import.meta.url), "utf8");
+
+let browser;
+
+before(async () => {
+  browser = await chromium.launch({ executablePath: process.env.FRONTENDCRAFT_CHROMIUM });
+});
+
+after(async () => {
+  if (browser) await browser.close();
+});
+
+async function withPage(context, options = {}) {
+  const browserContext = await browser.newContext(options);
+  context.after(() => browserContext.close());
+  return browserContext.newPage();
+}
+
+const measurePage = (page, target = "document") =>
+  page.evaluate(`JSON.parse((${measure})(${target}))`);
 
 function grid(group) {
   const cards = [1, 2, 3].map((number) => `<article><h2>${group} ${number}</h2>
@@ -39,32 +54,19 @@ const fixture = `<!doctype html><meta charset="utf-8"><style>
   <input aria-label="Deferred input"></section>
 <div style="height:900px"></div>`;
 
-test("measures settled, rendered content in native and framed previews", { timeout: 30000 }, async (context) => {
+test("measures settled, rendered content in native and auto-unwrapped framed previews", { timeout: 30000 }, async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "frontendcraft preview "));
   const routeDirectory = join(directory, "catalog");
   mkdirSync(routeDirectory);
   writeFileSync(join(routeDirectory, "index.html"), fixture);
-  const server = spawn("bun", [serve, directory, "0"], { stdio: ["ignore", "pipe", "inherit"] });
-  let browser;
+  const preview = await startPreviewServer(directory, { port: 0 });
   context.after(async () => {
-    if (browser) await browser.close();
-    if (server.pid && server.exitCode === null && server.signalCode === null) {
-      const exited = once(server, "exit");
-      server.kill();
-      await exited;
-    }
+    await preview.stop();
     rmSync(directory, { recursive: true, force: true });
   });
-  await once(server, "spawn");
-  let base;
-  for await (const line of createInterface({ input: server.stdout })) {
-    base = line.match(/^site:\s+(http:\/\/127\.0\.0\.1:\d+)/)?.[1];
-    if (base) break;
-  }
-  assert.ok(base, "The preview server did not report a URL");
-  browser = await chromium.launch({ executablePath: process.env.FRONTENDCRAFT_CHROMIUM });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  const report = (document = "document") => page.evaluate(`JSON.parse((${measure})(${document}))`);
+
+  const page = await withPage(context, { viewport: { width: 1440, height: 900 } });
+  const base = preview.siteUrl.origin;
 
   await page.goto(base + "/catalog/");
   await page.evaluate(() => {
@@ -72,8 +74,9 @@ test("measures settled, rendered content in native and framed previews", { timeo
     entrance.style.opacity = "1";
     getComputedStyle(entrance).opacity;
   });
-  const desktop = await report();
+  const desktop = await measurePage(page);
   assert.equal(desktop.viewport, "1440x900");
+  assert.equal(desktop.coverage.framed, false);
   assert.equal(desktop.transitionsFinished, 1);
   assert.equal(desktop.fontFamilies.Revealed, 1);
   assert.equal(desktop.fontFamilies.Invisible, undefined);
@@ -83,7 +86,7 @@ test("measures settled, rendered content in native and framed previews", { timeo
   assert.equal(desktop.cards.checked, 6);
   assert.deepEqual(desktop.cards.footerMisaligned, []);
   await page.locator("#B article a").first().evaluate((action) => { action.style.bottom = "10px"; });
-  const misaligned = (await report()).cards.footerMisaligned;
+  const misaligned = (await measurePage(page)).cards.footerMisaligned;
   assert.equal(misaligned.length, 1);
   assert.match(misaligned[0], /"B 1", "B 2", "B 3"/);
 
@@ -91,29 +94,37 @@ test("measures settled, rendered content in native and framed previews", { timeo
     window.scrollTo(0, document.getElementById("deferred").offsetTop);
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
-  const scrolled = await report();
+  const scrolled = await measurePage(page);
   assert.ok(scrolled.coverage.scrollY > 0);
   assert.equal(scrolled.coverage.deferredElements, 0);
   assert.equal(scrolled.fontFamilies.Deferred, 1);
   assert.equal(scrolled.fields.total, 1);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  assert.equal((await report()).viewport, "390x844");
+  assert.equal((await measurePage(page)).viewport, "390x844");
   await page.setViewportSize({ width: 1440, height: 900 });
+
   const route = "/catalog?sort=name&view=%2B%26#results";
-  const framed = execFileSync("bun", [serve, "--frame-url", base + route], { encoding: "utf8" }).trim();
-  assert.equal(new URL(framed).searchParams.get("path"), route);
-  await page.goto(framed);
-  const target = "#frontendcraft-preview";
+  const framed = preview.frameUrl(route);
+  assert.equal(framed.searchParams.get("path"), route);
+  await page.goto(framed.href);
+  const target = `#${PREVIEW_FRAME_ID}`;
   await page.frameLocator(target).locator("h1").waitFor();
   assert.equal(page.frames()[1].url(), base + route.replace("/catalog?", "/catalog/?"));
-  assert.equal((await report(`document.querySelector("${target}").contentDocument`)).viewport, "390x844");
+
+  // Measure.js auto-unwraps #frontendcraft-preview when invoked on the host document.
+  const autoFramed = await measurePage(page);
+  assert.equal(autoFramed.viewport, "390x844");
+  assert.equal(autoFramed.coverage.framed, true);
+
+  // Explicit contentDocument argument remains supported for backwards compatibility.
+  const explicitFramed = await measurePage(page, `document.querySelector("${target}").contentDocument`);
+  assert.equal(explicitFramed.viewport, "390x844");
+  assert.equal(explicitFramed.coverage.framed, false);
 });
 
 test("checks group opacity and reports unsupported paint for manual review", { timeout: 30000 }, async (context) => {
-  const browser = await chromium.launch({ executablePath: process.env.FRONTENDCRAFT_CHROMIUM });
-  context.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await withPage(context);
   await page.setContent(`<!doctype html><style>html { background: white; color: black; }</style>
     <p style="color:#ccc">Gray control</p>
     <div style="opacity:.2"><p>Black under opacity</p></div>
@@ -121,44 +132,46 @@ test("checks group opacity and reports unsupported paint for manual review", { t
     <div style="opacity:.4"><div style="opacity:.5"><p>Nested opacity</p></div></div>
     <div style="background:linear-gradient(white, gray)"><p>Gradient behind text</p>
       <p style="background:white;color:black">Opaque coverage</p></div>
-    <p style="filter:invert(1)">Filtered text</p>`);
-  const { contrast } = await page.evaluate(`JSON.parse((${measure})(document))`);
+    <p style="filter:invert(1)">Filtered text</p>
+    <p style="font-size:24px;color:#8a8a8a">Large text passing 3:1</p>
+    <p style="background:linear-gradient(black,gray);-webkit-background-clip:text;background-clip:text;color:transparent">Clipped text</p>`);
+  const { contrast } = await measurePage(page);
   assert.equal(contrast.fails, 4);
   for (const sample of ["Gray control", "Black under opacity", "White on translucent group", "Nested opacity"]) {
     assert.ok(contrast.sample.includes(`1.61 16px "${sample}"`), contrast.sample.join("\n"));
   }
   assert.equal(contrast.unknownOverImages, 1);
-  assert.deepEqual(contrast.manualReview.reasons, { "image or gradient": 1, filter: 1 });
-  assert.deepEqual(contrast.manualReview.sample, ['image or gradient "Gradient behind text"', 'filter "Filtered text"']);
+  assert.deepEqual(contrast.manualReview.reasons, {
+    "image or gradient": 1,
+    filter: 1,
+    "background clipped to text": 1,
+  });
 
   await page.setContent('<style>body{opacity:.2;color:white;background:black}</style><p>Canvas background</p>');
-  const canvas = (await page.evaluate(`JSON.parse((${measure})(document))`)).contrast;
+  const canvas = (await measurePage(page)).contrast;
   assert.equal(canvas.fails, 0);
   assert.deepEqual(canvas.manualReview.reasons, { "document canvas background": 1 });
 });
 
 test("distinguishes unavailable, resolved, and ambiguous fonts", { timeout: 30000 }, async (context) => {
-  const browser = await chromium.launch({ executablePath: process.env.FRONTENDCRAFT_CHROMIUM });
-  context.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await withPage(context);
   await page.setContent(`<!doctype html>
-    <h1 style='font-family:"FrontendCraft Absent Font",serif'>Wide, unmistakable headline</h1>
+    <h1 style='font-family:"FrontendCraft, Absent Font",serif'>Wide, unmistakable headline</h1>
     <main><p style="font-family:monospace,serif">Extended font sample for width evidence</p></main>`);
-  const fonts = async () => (await page.evaluate(`JSON.parse((${measure})(document))`)).renderedFont;
-  const { headline, body } = await fonts();
-  assert.equal(headline.declared, "FrontendCraft Absent Font");
+  const report = await measurePage(page);
+  assert.equal(report.fontFamilies["FrontendCraft, Absent Font"], 1);
+  const { headline, body } = report.renderedFont;
+  assert.equal(headline.declared, "FrontendCraft, Absent Font");
   assert.equal(headline.rendering, "FALLBACK", headline.widths);
   assert.equal(body.rendering, "declared font", body.widths);
   await page.locator("p").evaluate((element) => { element.style.fontFamily = "serif, serif"; });
-  const { body: ambiguous } = await fonts();
+  const { body: ambiguous } = (await measurePage(page)).renderedFont;
   assert.equal(ambiguous.rendering, "unclear", ambiguous.widths);
   assert.equal(await page.locator("h1 span, p span").count(), 0, "font probes are removed");
 });
 
 test("records the motion preference and supports audit evidence with page JavaScript off", { timeout: 30000 }, async (context) => {
-  const browser = await chromium.launch({ executablePath: process.env.FRONTENDCRAFT_CHROMIUM });
-  context.after(() => browser.close());
-  const page = await browser.newPage({ reducedMotion: "no-preference" });
+  const page = await withPage(context, { reducedMotion: "no-preference" });
   const content = `<!doctype html><style>
     @layer effects {
       h1 { transition: all 0s, opacity .2s; }
@@ -167,20 +180,83 @@ test("records the motion preference and supports audit evidence with page JavaSc
     </style><h1>Readable without scripts</h1>
     <script>document.querySelector("h1").textContent = "Enhanced by script";</script>`;
   await page.setContent(content);
-  const report = () => page.evaluate(`JSON.parse((${measure})(document))`);
-  const normal = await report();
+  const normal = await measurePage(page);
   assert.equal(normal.coverage.reducedMotion, false);
   assert.equal(normal.reducedMotionRule, true);
   assert.equal(normal.transitionAll, 0);
   assert.equal(await page.locator("h1").textContent(), "Enhanced by script");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  assert.equal((await report()).coverage.reducedMotion, true);
+  assert.equal((await measurePage(page)).coverage.reducedMotion, true);
   assert.equal(await page.locator("h1").evaluate((element) => getComputedStyle(element).transitionProperty), "none");
   await page.addStyleTag({ content: "@media (prefers-reduced-motion: no-preference) { h1 { opacity: .5; } }" });
   await page.locator("style").first().evaluate((style) => { style.remove(); });
-  assert.equal((await report()).reducedMotionRule, true);
-  const noScript = await browser.newPage({ javaScriptEnabled: false });
+  assert.equal((await measurePage(page)).reducedMotionRule, true);
+
+  const noScript = await withPage(context, { javaScriptEnabled: false });
   await noScript.setContent(content);
   assert.equal(await noScript.locator("h1").textContent(), "Readable without scripts");
+});
+
+test("reports clipped decorations, stranded card actions, landmarks, fields, images, touch targets, and copy flags", { timeout: 30000 }, async (context) => {
+  const page = await withPage(context, { viewport: { width: 1280, height: 800 } });
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>
+    .band { position: relative; width: 400px; overflow-x: clip; }
+    .band::before { content: ""; position: absolute; width: 900px; height: 20px; left: -100px; }
+    .tiny { font-size: 11px; }
+    .small-btn { width: 28px; height: 28px; display: inline-block; }
+    .big-btn, input { min-width: 48px; min-height: 48px; display: inline-block; }
+  </style>
+  <header><nav><a class="big-btn" href="#main">Home</a></nav></header>
+  <main id="main">
+    <h1>Audit coverage</h1>
+    <h3>Skipped heading level</h3>
+    <p class="tiny">Small above fold — copy →</p>
+    <p>Running text with an <a href="#inline">inline link</a> stays exempt.</p>
+    <button class="small-btn">Go</button>
+    <section class="band" id="hero-band"><p>Clipped band</p></section>
+    <form>
+      <label>Named <input type="text"></label>
+      <input type="email">
+    </form>
+    <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
+    <section class="cards">
+      <article class="item">
+        <h2>Card One</h2>
+        <a class="big-btn" href="#one">Act early</a>
+        <p>This description sits underneath the stranded action link.</p>
+      </article>
+      <article class="item">
+        <h2>Card Two</h2>
+        <p>This description sits properly above its action link.</p>
+        <a class="big-btn" href="#two">Act later</a>
+      </article>
+      <article class="item">
+        <h2>Card Three</h2>
+        <p>Another description sitting properly above its action link.</p>
+        <a class="big-btn" href="#three">Act last</a>
+      </article>
+    </section>
+  </main>
+  <footer><p>Footer note</p></footer>`);
+
+  const report = await measurePage(page);
+  assert.deepEqual(report.landmarks, ["header", "nav", "main", "footer"]);
+  assert.equal(report.headings.h1, 1);
+  assert.equal(report.headings.skippedLevels, 1);
+  assert.equal(report.clippedDecoration.length, 1);
+  assert.match(report.clippedDecoration[0], /section#hero-band\.band \(overflow: clip\)/);
+  assert.equal(report.smallAboveFold.count, 1);
+  assert.equal(report.fields.total, 2);
+  assert.equal(report.fields.unlabeled, 1);
+  assert.equal(report.images.total, 1);
+  assert.equal(report.images.noAlt, 1);
+  assert.equal(report.images.noSize, 1);
+  assert.equal(report.touchTargets.under44, 1);
+  assert.match(report.touchTargets.sample[0], /"Go"/);
+  assert.equal(report.cards.checked, 3);
+  assert.equal(report.cards.strandedCount, 1);
+  assert.match(report.cards.strandedAction[0], /"Card One": "Act early" above the description/);
+  assert.equal(report.emDashes, 1);
+  assert.equal(report.arrowSuffixes, 1);
 });

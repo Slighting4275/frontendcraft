@@ -1,10 +1,22 @@
 // FrontendCraft page measurements. Evaluate this whole file in the page as an
-// expression, then call it with the document to measure:
+// expression, then call it with document (or no arguments). When run on a
+// FrontendCraft preview frame, it automatically unwraps #frontendcraft-preview.
 //   (<file contents>)(document)
-//   (<file contents>)(document.querySelector('#frontendcraft-preview').contentDocument)
 // Returns a JSON string. Numbers are evidence for Checklist.md, not a verdict:
 // look at the flagged elements in the screenshots before marking an item failed.
-((doc) => {
+((inputDoc) => {
+  const rootDoc = inputDoc ?? document;
+  const previewFrame = rootDoc.getElementById?.("frontendcraft-preview");
+  let framed = false;
+  let doc = rootDoc;
+  if (previewFrame && previewFrame.tagName === "IFRAME") {
+    try {
+      if (previewFrame.contentDocument?.documentElement) {
+        doc = previewFrame.contentDocument;
+        framed = true;
+      }
+    } catch {}
+  }
   const win = doc.defaultView;
   const vh = win.innerHeight;
   const css = (el, p) => win.getComputedStyle(el, p);
@@ -55,7 +67,11 @@
     return bounds.width > 1 && bounds.height > 1;
   };
   const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
-  const textEls = [...doc.body.querySelectorAll("*")].filter((el) => ownText(el) && visible(el));
+  const bodyElements = doc.body ? all.filter((el) => el !== doc.body && doc.body.contains(el)) : [];
+  const textEls = bodyElements.filter((el) => ownText(el) && visible(el));
+  const parseFontFamilies = (value) =>
+    (value.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^,'"]+/g) ?? []).map((f) => f.trim()).filter(Boolean);
+  const unwrapFamily = (family) => family.replace(/^(["'])(.*)\1$/, "$2");
   const tally = (arr) => arr.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), {});
   const label = (el) => `"${el.textContent.trim().replace(/\s+/g, " ").slice(0, 36)}"`;
 
@@ -165,8 +181,9 @@
     const s = css(el);
     const text = el.textContent.trim().replace(/\s+/g, " ").slice(0, 60);
     if (!text) return null;
-    const families = s.fontFamily.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^,'"]+/g).map((f) => f.trim()).filter(Boolean);
+    const families = parseFontFamilies(s.fontFamily);
     const firstFamily = families[0];
+    if (!firstFamily) return null;
     const font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize}`;
     const probe = doc.createElement("span");
     probe.textContent = text;
@@ -203,7 +220,7 @@
       reason = "The width matches the first family and differs from the fallback.";
     }
     return {
-      declared: firstFamily.replace(/^(["'])(.*)\1$/, "$2"),
+      declared: unwrapFamily(firstFamily),
       rendering,
       reason,
       widths: [Math.round(real), Math.round(declared), Math.round(fallback)].join(" / ") + " (rendered / declared / fallback)",
@@ -269,7 +286,7 @@
   const signature = (el) => `${el.tagName}.${[...el.classList].sort().join(".")}`;
   const headingIn = (el) => [...el.querySelectorAll("h2,h3,h4,h5,h6")].find(visible);
   const cardSet = new Set();
-  for (const parent of doc.querySelectorAll("body *")) {
+  for (const parent of bodyElements) {
     const kids = [...parent.children].filter(visible);
     const groups = tally(kids.map(signature));
     for (const kid of kids) {
@@ -316,8 +333,11 @@
       scrollY: win.scrollY,
       deferredElements: canCheckVisibility ? deferredElements : null,
       reducedMotion: preference("(prefers-reduced-motion: reduce)"),
+      framed,
     },
-    fontFamilies: tally(textEls.map((el) => css(el).fontFamily.split(",")[0].replace(/["']/g, "").trim())),
+    fontFamilies: tally(
+      textEls.map((el) => unwrapFamily(parseFontFamilies(css(el).fontFamily)[0] ?? "")).filter(Boolean),
+    ),
     renderedFont: null,
     sizesBelowHero: tally(belowHero.map((el) => css(el).fontSize)),
     smallAboveFold: { count: smallAboveFold.length, sample: smallAboveFold.slice(0, 6).map((el) => `${css(el).fontSize} ${label(el)}`) },

@@ -5,7 +5,7 @@ Pick a preview before capturing pages. For each sample, keep its desktop URL, mo
 | Browser and site | Preview | Document to measure |
 | --- | --- | --- |
 | The browser can set its viewport | Use the project's development server or a static preview. Open the sample URL directly at both sizes. | `document` |
-| The browser has a fixed window and the site can run as static output | Build or locate the static output. Start the bundled server and open the sample URL directly for desktop. Generate a frame URL for mobile. | Desktop uses `document`. Mobile uses `document.querySelector('#frontendcraft-preview').contentDocument`. |
+| The browser has a fixed window and the site can run as static output | Build or locate the static output. Start the bundled server and open the sample URL directly for desktop. Generate a frame URL for mobile. | `document` (`Tools/Measure.js` auto-unwraps `#frontendcraft-preview`) |
 | The browser has a fixed window and the site requires its own server | Use the project's server for desktop. If no resizable browser is available, record mobile as unmeasured and name the limitation. | `document` for desktop |
 
 Reuse a running server when it serves the right output. To start the bundled static preview, run this command in a dedicated process and record the process ID or session handle and the URL it prints.
