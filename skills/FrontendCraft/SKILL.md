@@ -13,6 +13,16 @@ Work as the design lead of a studio known for giving every client an identity no
 
 Before executing, check `~/.claude/PAI/USER/SKILLCUSTOMIZATIONS/FrontendCraft/`. Load any PREFERENCES.md there; it overrides the defaults below (for example, which browser tool takes screenshots).
 
+## Auto-Update
+
+At the start of a FrontendCraft run (unless disabled in `PREFERENCES.md` or via `FRONTENDCRAFT_NO_AUTO_UPDATE=1`), run:
+
+```sh
+node "<skill dir>/Tools/Update.mjs"
+```
+
+[`Tools/Update.mjs`](Tools/Update.mjs) checks GitHub first and falls back to GitLab. If it reports an update to `FrontendCraft` (and any installed sibling skill such as `ChromeExtensions`), re-read `SKILL.md` and the active workflow or references before continuing. When offline, already up to date, or running inside a git checkout, it exits `0` without blocking the task.
+
 ## Voice Notification
 
 If the local Claude PAI voice service is configured, send the notification when executing a workflow. Use the status line below for the workflow being run.
