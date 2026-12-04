@@ -12,12 +12,14 @@ Reuse a running server when it serves the right output. To start the bundled sta
 
 ```text
 bun "<skill dir>/Tools/Serve.ts" "<static output folder>" [port]
+node "<skill dir>/Tools/Serve.ts" "<static output folder>" [port]
 ```
 
 For each mobile sample in a fixed-size browser, generate its frame URL from the full page URL on the bundled server. Include the route's query and fragment, if present. The command encodes them for the frame.
 
 ```text
 bun "<skill dir>/Tools/Serve.ts" --frame-url "http://127.0.0.1:4173/catalog/?sort=name&view=list#results"
+node "<skill dir>/Tools/Serve.ts" --frame-url "http://127.0.0.1:4173/catalog/?sort=name&view=list#results"
 ```
 
 Open the printed URL, then wait for the frame's own page, fonts, and visible assets to load. Verify the frame document has the expected route and viewport. Scroll that document with `document.querySelector('#frontendcraft-preview').contentWindow.scrollBy(0, 800)`. Capture the frame at its full size, using a frame screenshot or cropping the surrounding wrapper. A frame gives responsive layout evidence. Use a native mobile viewport or device when testing behavior that depends on touch, device pixel ratio, or the user agent.

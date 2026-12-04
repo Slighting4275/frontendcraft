@@ -140,7 +140,7 @@ test("starts and stops a loopback preview server programmatically and rejects ba
 });
 
 test("CLI adapter supports --frame-url and rejects unsafe URLs", () => {
-  const ok = spawnSync("bun", [servePath, "--frame-url", "http://127.0.0.1:4173/catalog/?a=1#top"], {
+  const ok = spawnSync(process.execPath, [servePath, "--frame-url", "http://127.0.0.1:4173/catalog/?a=1#top"], {
     encoding: "utf8",
   });
   assert.equal(ok.status, 0, ok.stderr);
@@ -149,7 +149,7 @@ test("CLI adapter supports --frame-url and rejects unsafe URLs", () => {
     "/catalog/?a=1#top",
   );
 
-  const bad = spawnSync("bun", [servePath, "--frame-url", "http://example.com/"], {
+  const bad = spawnSync(process.execPath, [servePath, "--frame-url", "http://example.com/"], {
     encoding: "utf8",
   });
   assert.equal(bad.status, 1);

@@ -20,6 +20,7 @@ export const DEFAULT_REMOTES = [
   "https://gitlab.com/Slighting4275/frontendcraft.git",
 ];
 export const DEFAULT_BRANCH = "main";
+export const SKILL_NAME = "FrontendCraft";
 export const VERSION_FILE = ".frontendcraft-version.json";
 
 function runGit(args, timeoutMs, env) {
@@ -125,7 +126,7 @@ export function updateSkill(skillDir, options = {}) {
     return { status: "skipped", reason: "git-checkout" };
   }
 
-  const skillName = basename(targetDir);
+  const skillName = options.skillName ?? SKILL_NAME;
   const branch = options.branch ?? DEFAULT_BRANCH;
   const timeoutMs = options.timeoutMs ?? 8000;
   const fromCommit = readLocalCommit(targetDir);
@@ -155,7 +156,8 @@ export function updateSkill(skillDir, options = {}) {
 
       const fetchedSkill = join(stage, "skills", skillName);
       if (!isSkillDir(fetchedSkill)) {
-        return { status: "error", reason: "missing-upstream-skill", remote };
+        lastReason = "missing-upstream-skill";
+        continue;
       }
 
       mirrorWithRollback(fetchedSkill, targetDir);
@@ -209,16 +211,15 @@ function runCli(argv) {
   }
 
   const skillDir = dirname(dirname(fileURLToPath(import.meta.url)));
-  const skillName = basename(skillDir);
   const result = updateSkill(skillDir, { remotes: parsed.remotes, branch: parsed.branch });
 
   if (result.status === "updated") {
     const from = result.fromCommit ? `${result.fromCommit.slice(0, 7)} -> ` : "";
     console.log(
-      `Updated ${skillName} (${from}${result.toCommit.slice(0, 7)}) from ${result.remote}`,
+      `Updated ${SKILL_NAME} (${from}${result.toCommit.slice(0, 7)}) from ${result.remote}`,
     );
   } else if (result.status === "up-to-date") {
-    console.log(`${skillName} is up to date (${result.commit.slice(0, 7)})`);
+    console.log(`${SKILL_NAME} is up to date (${result.commit.slice(0, 7)})`);
   } else if (result.status === "skipped") {
     const why =
       result.reason === "git-checkout"

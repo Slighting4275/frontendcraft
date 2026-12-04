@@ -270,7 +270,7 @@ test("reports rendered search, structured data, crawlable link, and above-fold l
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="https://northwind-gear.example/packs/daypacks/">
     <script type="application/ld+json">
-      {"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList"},{"@type":"FAQPage"}]}
+      {"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList"},{"@type":"FAQPage"},{"@type":"Quiz"}]}
     </script>
     <script type="application/ld+json">{ invalid json</script>
   </head><body>
@@ -293,8 +293,8 @@ test("reports rendered search, structured data, crawlable link, and above-fold l
   assert.deepEqual(search.canonicals, ["https://northwind-gear.example/packs/daypacks/"]);
   assert.deepEqual(search.robotsMeta, ["index,follow"]);
   assert.equal(search.jsonLd.count, 2);
-  assert.deepEqual(search.jsonLd.types, ["BreadcrumbList", "FAQPage"]);
-  assert.deepEqual(search.jsonLd.retiredRichResultTypes, ["FAQPage"]);
+  assert.deepEqual(search.jsonLd.types, ["BreadcrumbList", "FAQPage", "Quiz"]);
+  assert.deepEqual(search.jsonLd.retiredRichResultTypes, ["FAQPage", "Quiz"]);
   assert.equal(search.jsonLd.invalid.length, 1);
   assert.equal(search.links.crawlable, 1);
   assert.equal(search.links.nonCrawlable, 2);

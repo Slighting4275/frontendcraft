@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -126,6 +126,15 @@ function checkSkill(name, expectedDir, installedDir) {
   for (const dir of emptyDirs) {
     problems.push(`Empty directory ${relative(expectedDir, dir)}`);
   }
+  if (statSync(installedDir, { throwIfNoEntry: false })?.isDirectory()) {
+    const installedTree = walkTree(installedDir);
+    for (const dir of installedTree.emptyDirs) {
+      const rel = relative(installedDir, dir);
+      if (!problems.includes(`Empty directory ${rel}`)) {
+        problems.push(`Empty directory ${rel}`);
+      }
+    }
+  }
 
   const slugCache = new Map();
   const slugsFor = (filePath) => {
@@ -211,8 +220,21 @@ function runCli(argv) {
   return report.ok ? 0 : 1;
 }
 
-const isMain =
-  Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  const canonical = (p) => {
+    try {
+      return realpathSync(p);
+    } catch {
+      return resolve(p);
+    }
+  };
+  const invoked = canonical(process.argv[1]);
+  const self = canonical(fileURLToPath(import.meta.url));
+  return process.platform === "win32"
+    ? invoked.toLowerCase() === self.toLowerCase()
+    : invoked === self;
+})();
 
 if (isMain) {
   process.exitCode = runCli(process.argv.slice(2));

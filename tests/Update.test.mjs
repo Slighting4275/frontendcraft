@@ -139,6 +139,18 @@ test("falls back to secondary remote and fails open when all remotes are unreach
   assert.equal(fallback.remote, bare);
   assert.equal(fallback.toCommit, initialSha);
   assert.match(readFileSync(join(skillDir, "SKILL.md"), "utf8"), /# Fallback ok/);
+
+  // Primary remote missing skills/FrontendCraft falls back to secondary remote, and renamed install dirs still update.
+  const emptyPrimary = makeUpstreamRepo(context, {
+    OtherSkill: { "SKILL.md": "---\nname: OtherSkill\ndescription: x\n---\n" },
+  });
+  const renamedDir = installLocalSkill(join(root, "renamed"), "frontendcraft-custom", {
+    "SKILL.md": "---\nname: FrontendCraft\ndescription: v0\n---\n# Old\n",
+  });
+  const renamedResult = updateSkill(renamedDir, { remotes: [emptyPrimary.bare, bare] });
+  assert.equal(renamedResult.status, "updated");
+  assert.equal(renamedResult.remote, bare);
+  assert.match(readFileSync(join(renamedDir, "SKILL.md"), "utf8"), /# Fallback ok/);
 });
 
 test("leaves unrelated sibling skills untouched when updating FrontendCraft", (context) => {

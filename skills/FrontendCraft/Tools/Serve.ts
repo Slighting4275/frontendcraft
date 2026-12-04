@@ -5,6 +5,7 @@
 //   bun Serve.ts <folder> [port]
 //   bun Serve.ts --frame-url <page-url> [width] [height]
 
+import { realpathSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, resolve, sep } from "node:path";
@@ -63,6 +64,14 @@ export interface PreviewServer {
 }
 
 const pagePath = (page: URL): string => page.pathname + page.search + page.hash;
+
+const parsePort = (value: number | string | undefined, fallback = DEFAULT_PORT): number => {
+  const port = value === undefined ? fallback : Number(value);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`invalid port: ${value}`);
+  }
+  return port;
+};
 
 const parseDimension = (value: number | string | null | undefined, fallback: number): number => {
   if (value === null || value === undefined || value === "") return fallback;
@@ -180,10 +189,7 @@ export async function startPreviewServer(
   options: { port?: number } = {},
 ): Promise<PreviewServer> {
   const root = resolve(rootDir);
-  const port = options.port ?? DEFAULT_PORT;
-  if (!Number.isInteger(port) || port < 0 || port > 65535) {
-    throw new Error(`invalid port: ${port}`);
-  }
+  const port = parsePort(options.port, DEFAULT_PORT);
   if (!(await stat(root).catch(() => null))?.isDirectory()) {
     throw new Error(`not a folder: ${root}`);
   }
@@ -254,11 +260,11 @@ export async function startPreviewServer(
   };
 }
 
-async function runCli(argv: string[]): Promise<number> {
+async function runCli(argv: string[]): Promise<number | null> {
   const [command, ...rest] = argv;
   if (!command || command === "--help" || command === "-h") {
-    console.log("usage: bun Serve.ts <folder> [port]   (default: 4173, use 0 for a free port)");
-    console.log("       bun Serve.ts --frame-url <page-url> [width] [height]");
+    console.log("usage: bun|node Serve.ts <folder> [port]   (default: 4173, use 0 for a free port)");
+    console.log("       bun|node Serve.ts --frame-url <page-url> [width] [height]");
     return command ? 0 : 1;
   }
 
@@ -275,29 +281,37 @@ async function runCli(argv: string[]): Promise<number> {
   }
 
   const [portArg] = rest;
-  const port = portArg === undefined ? DEFAULT_PORT : Number(portArg);
-  if (!Number.isInteger(port) || port < 0 || port > 65535) {
-    console.error(`invalid port: ${portArg}`);
-    return 1;
-  }
-
   try {
+    const port = parsePort(portArg, DEFAULT_PORT);
     const preview = await startPreviewServer(command, { port });
     console.log(`serving ${preview.root}`);
     console.log(`site:   ${preview.siteUrl.href}`);
     console.log(`mobile: ${preview.mobileUrl.href}`);
-    return -1; // Keep running until terminated.
+    return null; // Keep running until terminated.
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     return 1;
   }
 }
 
-const isMain =
-  (typeof import.meta.main === "boolean" && import.meta.main) ||
-  (Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url));
+const isMain = (() => {
+  if (typeof import.meta.main === "boolean") return import.meta.main;
+  if (!process.argv[1]) return false;
+  const canonical = (p: string) => {
+    try {
+      return realpathSync(p);
+    } catch {
+      return resolve(p);
+    }
+  };
+  const invoked = canonical(process.argv[1]);
+  const self = canonical(fileURLToPath(import.meta.url));
+  return process.platform === "win32"
+    ? invoked.toLowerCase() === self.toLowerCase()
+    : invoked === self;
+})();
 
 if (isMain) {
   const code = await runCli(process.argv.slice(2));
-  if (code >= 0) process.exit(code);
+  if (code !== null) process.exit(code);
 }

@@ -72,6 +72,7 @@ test("detects missing files, broken anchors, missing description, traversal, emp
     },
   });
   mkdirSync(join(sourceDir, "AlphaSkill", "EmptyFolder"));
+  mkdirSync(join(installedDir, "AlphaSkill", "InstalledEmptyFolder"));
 
   writeFileSync(
     join(installedDir, "AlphaSkill", "SKILL.md"),
@@ -83,6 +84,7 @@ test("detects missing files, broken anchors, missing description, traversal, emp
   assert.equal(report.ok, false);
   const { problems } = report.results[0];
   assert.ok(problems.some((p) => /Empty directory EmptyFolder/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /Empty directory InstalledEmptyFolder/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /archive\.zip differs/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /SKILL\.md must declare the name AlphaSkill/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /SKILL\.md must declare a non-empty description/.test(p)), problems.join("\n"));

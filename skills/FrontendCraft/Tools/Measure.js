@@ -328,51 +328,81 @@
   const box = (t) => { const r = rect(t); return `${Math.round(r.width)}x${Math.round(r.height)} ${label(t)}`; };
 
   // Rendered-browser Search, GEO, and AEO evidence (strictly rendered DOM scope, not indexed state).
-  const metaContent = (selector) =>
-    [...doc.querySelectorAll(selector)].map((el) => el.getAttribute("content")?.trim() ?? "").filter(Boolean);
-  const metaDescriptions = metaContent('meta[name="description" i]');
-  const robotsMeta = metaContent('meta[name="robots" i], meta[name="googlebot" i]');
-  const canonicals = [...doc.querySelectorAll('link[rel~="canonical" i]')]
-    .map((el) => el.getAttribute("href")?.trim() ?? "")
-    .filter(Boolean);
-  const retiredRichResultTypes = new Set([
-    "FAQPage", "HowTo", "ClaimReview", "SpecialAnnouncement", "CourseInfo",
-  ]);
-  const jsonLdScripts = [...doc.querySelectorAll('script[type="application/ld+json" i]')];
-  const jsonLdTypes = [];
-  const jsonLdInvalid = [];
-  const collectJsonLdTypes = (node) => {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) { node.forEach(collectJsonLdTypes); return; }
-    if (node["@type"]) {
-      const types = Array.isArray(node["@type"]) ? node["@type"] : [node["@type"]];
-      for (const t of types) if (typeof t === "string" && t.trim()) jsonLdTypes.push(t.trim());
-    }
-    if (Array.isArray(node["@graph"])) node["@graph"].forEach(collectJsonLdTypes);
-    for (const [k, v] of Object.entries(node)) {
-      if (k !== "@graph" && k !== "@type" && v && typeof v === "object") collectJsonLdTypes(v);
-    }
+  const measureSearch = () => {
+    const metaContent = (selector) =>
+      [...doc.querySelectorAll(selector)].map((el) => el.getAttribute("content")?.trim() ?? "").filter(Boolean);
+    const metaDescriptions = metaContent('meta[name="description" i]');
+    const robotsMeta = metaContent('meta[name="robots" i], meta[name="googlebot" i]');
+    const canonicals = [...doc.querySelectorAll('link[rel~="canonical" i]')]
+      .map((el) => el.getAttribute("href")?.trim() ?? "")
+      .filter(Boolean);
+    const retiredRichResultTypes = new Set([
+      "FAQPage", "HowTo", "Quiz", "ClaimReview", "SpecialAnnouncement",
+    ]);
+    const jsonLdScripts = [...doc.querySelectorAll('script[type="application/ld+json" i]')];
+    const jsonLdTypes = [];
+    const jsonLdInvalid = [];
+    const collectJsonLdTypes = (node) => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) { node.forEach(collectJsonLdTypes); return; }
+      if (node["@type"]) {
+        const types = Array.isArray(node["@type"]) ? node["@type"] : [node["@type"]];
+        for (const t of types) if (typeof t === "string" && t.trim()) jsonLdTypes.push(t.trim());
+      }
+      if (Array.isArray(node["@graph"])) node["@graph"].forEach(collectJsonLdTypes);
+      for (const [k, v] of Object.entries(node)) {
+        if (k !== "@graph" && k !== "@type" && v && typeof v === "object") collectJsonLdTypes(v);
+      }
+    };
+    jsonLdScripts.forEach((script, idx) => {
+      try {
+        collectJsonLdTypes(JSON.parse(script.textContent || ""));
+      } catch (err) {
+        jsonLdInvalid.push(`script[${idx}]: ${err.message}`);
+      }
+    });
+    const uniqueJsonLdTypes = [...new Set(jsonLdTypes)];
+    const visibleAnchors = [...doc.querySelectorAll("a")].filter(visible);
+    const nonCrawlableAnchors = visibleAnchors.filter((a) => {
+      const raw = a.getAttribute("href")?.trim() ?? "";
+      return !raw || raw === "#" || /^javascript:/i.test(raw);
+    });
+    const jsNavButtons = [...doc.querySelectorAll("button[onclick], [role=button][onclick]")]
+      .filter(visible)
+      .filter((el) => /(?:location|href|navigate|router|page|window\.open)/i.test(el.getAttribute("onclick") ?? ""));
+    const aboveFoldImages = [...doc.images].filter((img) => visible(img) && rect(img).top + win.scrollY < vh);
+    const lazyAboveFold = aboveFoldImages.filter((img) => (img.getAttribute("loading") ?? "").toLowerCase() === "lazy");
+    const highPriorityImages = aboveFoldImages.filter((img) => (img.getAttribute("fetchpriority") ?? "").toLowerCase() === "high");
+    const visibleCanvases = [...doc.querySelectorAll("canvas")].filter(visible).length;
+
+    return {
+      title: doc.title?.trim() ?? "",
+      metaDescriptionCount: metaDescriptions.length,
+      metaDescription: metaDescriptions[0] ?? null,
+      canonicals,
+      robotsMeta,
+      jsonLd: {
+        count: jsonLdScripts.length,
+        types: uniqueJsonLdTypes,
+        invalid: jsonLdInvalid,
+        retiredRichResultTypes: uniqueJsonLdTypes.filter((t) => retiredRichResultTypes.has(t)),
+      },
+      links: {
+        crawlable: visibleAnchors.length - nonCrawlableAnchors.length,
+        nonCrawlable: nonCrawlableAnchors.length,
+        nonCrawlableSample: nonCrawlableAnchors.slice(0, 6).map(label),
+        jsNavButtons: jsNavButtons.length,
+        jsNavSample: jsNavButtons.slice(0, 6).map(label),
+      },
+      lcpImages: {
+        aboveFold: aboveFoldImages.length,
+        lazyAboveFold: lazyAboveFold.length,
+        lazySample: lazyAboveFold.slice(0, 6).map((img) => img.getAttribute("src") || label(img)),
+        highPriority: highPriorityImages.length,
+      },
+      visibleCanvases,
+    };
   };
-  jsonLdScripts.forEach((script, idx) => {
-    try {
-      collectJsonLdTypes(JSON.parse(script.textContent || ""));
-    } catch (err) {
-      jsonLdInvalid.push(`script[${idx}]: ${err.message}`);
-    }
-  });
-  const uniqueJsonLdTypes = [...new Set(jsonLdTypes)];
-  const visibleAnchors = [...doc.querySelectorAll("a")].filter(visible);
-  const nonCrawlableAnchors = visibleAnchors.filter((a) => {
-    const raw = a.getAttribute("href")?.trim() ?? "";
-    return !raw || raw === "#" || /^javascript:/i.test(raw);
-  });
-  const jsNavButtons = [...doc.querySelectorAll("button[onclick], [role=button][onclick]")]
-    .filter(visible)
-    .filter((el) => /(?:location|href|navigate|router|page|window\.open)/i.test(el.getAttribute("onclick") ?? ""));
-  const aboveFoldImages = [...doc.images].filter((img) => visible(img) && rect(img).top + win.scrollY < vh);
-  const lazyAboveFold = aboveFoldImages.filter((img) => (img.getAttribute("loading") ?? "").toLowerCase() === "lazy");
-  const highPriorityImages = aboveFoldImages.filter((img) => (img.getAttribute("fetchpriority") ?? "").toLowerCase() === "high");
-  const visibleCanvases = [...doc.querySelectorAll("canvas")].filter(visible).length;
 
   const report = {
     viewport: `${win.innerWidth}x${vh}`,
@@ -408,33 +438,7 @@
     images: { total: doc.images.length, noAlt: [...doc.images].filter((i) => !i.hasAttribute("alt")).length, noSize: [...doc.images].filter((i) => i.getAttribute("src") && !i.getAttribute("width") && css(i).aspectRatio === "auto").length },
     touchTargets: { checked: targets.length, under44: small.length, sample: small.slice(0, 6).map(box) },
     cards: { checked: cards.length, strandedAction: strandedAction.slice(0, 6), strandedCount: strandedAction.length, footerMisaligned: footerMisaligned.slice(0, 4) },
-    search: {
-      title: doc.title?.trim() ?? "",
-      metaDescriptionCount: metaDescriptions.length,
-      metaDescription: metaDescriptions[0] ?? null,
-      canonicals,
-      robotsMeta,
-      jsonLd: {
-        count: jsonLdScripts.length,
-        types: uniqueJsonLdTypes,
-        invalid: jsonLdInvalid,
-        retiredRichResultTypes: uniqueJsonLdTypes.filter((t) => retiredRichResultTypes.has(t)),
-      },
-      links: {
-        crawlable: visibleAnchors.length - nonCrawlableAnchors.length,
-        nonCrawlable: nonCrawlableAnchors.length,
-        nonCrawlableSample: nonCrawlableAnchors.slice(0, 6).map(label),
-        jsNavButtons: jsNavButtons.length,
-        jsNavSample: jsNavButtons.slice(0, 6).map(label),
-      },
-      lcpImages: {
-        aboveFold: aboveFoldImages.length,
-        lazyAboveFold: lazyAboveFold.length,
-        lazySample: lazyAboveFold.slice(0, 6).map((img) => img.getAttribute("src") || label(img)),
-        highPriority: highPriorityImages.length,
-      },
-      visibleCanvases,
-    },
+    search: measureSearch(),
   };
   const text = doc.body.innerText;
   report.emDashes = (text.match(/—/g) || []).length;

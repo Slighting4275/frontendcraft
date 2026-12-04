@@ -1,10 +1,19 @@
 # FrontendCraft
 
-FrontendCraft helps coding agents design, build, and audit web interfaces, with integrated Google SEO, generative engine optimization (GEO), and answer engine optimization (AEO) for public pages. It includes Modern Web Guidance for browser APIs, compatibility, fallbacks, and legacy-pattern scans.
+FrontendCraft is a single portable skill that helps coding agents design, build, and audit web interfaces with integrated Google SEO, generative engine optimization (GEO), and answer engine optimization (AEO) for public pages.
 
 | Skill | Use it for |
 | --- | --- |
-| [FrontendCraft](skills/FrontendCraft/SKILL.md) | Web design, HTML, CSS, client-side JavaScript, browser compatibility, desktop and mobile audits, and Google SEO, GEO, and AEO for public pages |
+| [FrontendCraft](skills/FrontendCraft/SKILL.md) | Web design, HTML, CSS, client-side JavaScript, browser compatibility, desktop and mobile visual QA, and Google SEO, GEO, and AEO for public pages |
+
+## What FrontendCraft integrates
+
+FrontendCraft unifies four complementary skill workflows behind one invocation (see [CHANGELOG.md](CHANGELOG.md) for full integration history and release notes):
+
+1. **Subject-grounded visual design (`frontend-design`):** Distinctive typography, color palettes, composition, and pacing tailored to the subject instead of generic templates.
+2. **Structured build and visual audit (`gemini-frontend-design`):** A single measurable [Checklist.md](skills/FrontendCraft/Checklist.md), desktop (`1440x900`) and mobile (`390x844`) rendered verification, accessibility floors, and workspace/app interaction states.
+3. **Modern Web Guidance (Google Chrome):** Live CLI lookup (`npx modern-web-guidance@latest`), Baseline browser compatibility and fallback guidance, `legacy-scan` modernization, and a bundled 214-guide offline archive ([ModernWebGuidance.zip](skills/FrontendCraft/ModernWebGuidance.zip)).
+4. **Google SEO, GEO, and AEO for public pages:** Crawlable HTML and `<a href>` links, JS rendering parity, canonicals, redirects, sitemaps, Core Web Vitals (`LCP <= 2.5s`, `INP <= 200ms`, `CLS <= 0.1`), AI Overviews and AI Mode readiness, eligible structured data, live official Google doc rechecks, page-type patterns (service/location, articles/docs, ecommerce filters and pagination, directories, interactive maps), and authorized Search Console reporting in `skills/FrontendCraft/references/`.
 
 ## Install
 
@@ -67,7 +76,7 @@ Copy the whole `FrontendCraft` directory from `skills/` into your agent’s skil
 
 | Agent | User skill directory examples |
 | --- | --- |
-| Codex | `~/.agents/skills` on Linux or `%USERPROFILE%\.agents\skills` on Windows |
+| Codex / Antigravity | `~/.agents/skills` on Linux or `%USERPROFILE%\.agents\skills` on Windows |
 | Claude Code | `~/.claude/skills` on Linux or `%USERPROFILE%\.claude\skills` on Windows |
 | Other agents | The skill directory configured for that agent |
 
@@ -106,7 +115,7 @@ From the cloned or extracted repository, run the verifier with the destination s
 node scripts/VerifyInstall.mjs "<skills-directory>"
 ```
 
-The verifier checks the installed file inventory, frontmatter, workflow and reference links, and heading anchors against this checkout, and compares the offline guide archive. If an older or customized copy reports differences, review them before updating it.
+The verifier checks the installed file inventory, required `SKILL.md` frontmatter, empty directories, workflow and reference links, GFM heading anchors, and the offline guide archive against this checkout. If an older or customized copy reports differences, review them before updating it.
 
 Without Node.js, compare the installed `FrontendCraft` folder with `skills/FrontendCraft`. Open `SKILL.md` and check that the named workflows and references resolve, and confirm `ModernWebGuidance.zip` contains the guides and upstream license.
 
@@ -120,14 +129,16 @@ Open the cloned or extracted repository as the agent’s workspace and give the 
 
 If your agent only accepts attachments, provide the entire `skills/FrontendCraft` folder or a ZIP containing it so the agent can read the referenced workflows, references, and tools.
 
-## Tooling
+## Tooling and tests
 
-- For live Modern Web Guidance lookup and legacy scanning, use Node.js and npm. Run the workflow’s commands with `npx` on Linux or `npx.cmd` on Windows.
-- For offline lookup, open or extract [ModernWebGuidance.zip](skills/FrontendCraft/ModernWebGuidance.zip) using your system’s ZIP tool. It contains 214 guides and their upstream license.
-- For visual audits, use a browser and the project’s preview server. The bundled static preview helper runs with Bun or Node.js. The measurement script runs in the page’s browser context.
-- For automatic updates, `skills/FrontendCraft/Tools/Update.mjs` uses Node.js and Git to pull newer releases from GitHub (with GitLab fallback). It skips git checkouts, fails open when offline, and can be disabled with `FRONTENDCRAFT_NO_AUTO_UPDATE=1` or a note in `PREFERENCES.md`.
-- Claude PAI preferences and voice notifications are optional local integrations.
+- **Modern Web Guidance (live & offline):** Use Node.js and npm (`npx` on Linux, `npx.cmd` on Windows) for live feature lookup and `legacy-scan`, or inspect the bundled 214-guide archive [ModernWebGuidance.zip](skills/FrontendCraft/ModernWebGuidance.zip) offline.
+- **Static preview server (`Tools/Serve.ts`):** Runs with either Bun or Node.js (`bun` or `node skills/FrontendCraft/Tools/Serve.ts <folder> [port]`) and generates mobile viewport frames via `--frame-url`.
+- **Browser measurement script (`Tools/Measure.js`):** Runs in the page’s browser context, automatically unwrapping `#frontendcraft-preview` on framed mobile previews, and reports typography, contrast, layout, motion, accessibility, copy, and rendered Search/GEO/AEO evidence in one call.
+- **Automatic skill updates (`Tools/Update.mjs`):** Uses Node.js and Git to check GitHub (falling back to GitLab) at the start of a FrontendCraft run. It updates installed copies cleanly with backup/rollback, skips `frontendcraft` source checkouts, fails open when offline, and can be disabled with `FRONTENDCRAFT_NO_AUTO_UPDATE=1` or a note in `PREFERENCES.md`.
+- **Test suites:** Run `node --test tests/Serve.test.mjs tests/Update.test.mjs tests/VerifyInstall.test.mjs` (and `node --test tests/Audit.browser.mjs` when Playwright and Chromium are available).
+- **Optional local integrations:** Claude PAI `PREFERENCES.md` and voice notifications are optional.
 
-## License
+## Changelog and license
 
-FrontendCraft includes its Apache-2.0 license and source attribution in `skills/FrontendCraft/LICENSE.txt`. The offline archive includes the upstream Modern Web Guidance license.
+- See [CHANGELOG.md](CHANGELOG.md) for the full integration and release history.
+- FrontendCraft includes its Apache-2.0 license and source attribution in [skills/FrontendCraft/LICENSE.txt](skills/FrontendCraft/LICENSE.txt). The offline archive includes the upstream Modern Web Guidance license.
