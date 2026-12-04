@@ -77,7 +77,7 @@ When the user provides authorized access or exports from Google Search Console, 
   - **Search generative AI control** (set in Search Console settings) manages whether site content is used for grounding or displayed in Search and Discover generative AI features without acting as a classic Search ranking signal.
   - **`Google-Extended`** (set in `robots.txt`) limits use for training and grounding certain non-Search generative AI products and does not affect Search inclusion or ranking.
 
-## 5. Reporting search findings {#reporting-search-findings}
+## Reporting search findings
 
 ### Official guidance verification header
 
@@ -93,14 +93,15 @@ At the top of the search section of every audit report, record:
 Every search finding must include all six fields:
 
 1. **Affected URL or template:** exact URL path, route pattern, or template file.
-2. **Evidence (with observation scope):** concrete observed value tagged `HTTP/HTML`, `Rendered browser`, or `Search Console / Indexed state`.
-3. **Priority:**
+2. **Observation scope:** explicit source tag (`HTTP/HTML`, `Rendered browser`, or `Search Console / Indexed state`).
+3. **Evidence:** concrete observed value (status code, raw HTML snippet, `Measure.js` `search` output, JSON-LD error, or Search Console metric).
+4. **Priority:**
    - `P0 Blocker`: prevents crawling, indexing, or rendering of primary public pages (accidental `noindex`, `robots.txt` block, broken canonicals, JS-only links with no `<a href>`, 5xx/soft-404 on core routes).
    - `P1 High`: major crawl-waste, duplicate-URL, mobile-parity, Core Web Vitals, or primary content/attribution defect affecting key templates.
    - `P2 Medium`: eligible structured data gaps, weak direct-answer/sourcing structure, metadata or internal-linking improvements.
    - `P3 Low`: minor polish, secondary enhancements, or non-blocking hygiene.
-4. **Fix:** specific template, HTML, CSS, JS, header, sitemap, or content change.
-5. **Verification:** exact local check (HTTP `curl`, raw vs. rendered DOM check, `Measure.js`, Rich Results Test / JSON-LD validation) and, when deployed, the corresponding Search Console check.
+5. **Fix:** specific template, HTML, CSS, JS, header, sitemap, or content change.
+6. **Verification:** exact local check (HTTP `curl`, raw vs. rendered DOM check, `Measure.js`, Rich Results Test / JSON-LD validation) and, when deployed, the corresponding Search Console check.
 
 ```markdown
 | Priority | URL or template | Scope | Evidence | Fix | Verification |

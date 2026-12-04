@@ -81,12 +81,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 });
 
-// ✅ CORRECT — call chrome.permissions.request() as the first thing in the listener,
-// nothing awaited before it
+// ✅ CORRECT — start chrome.permissions.request() synchronously before any await,
+// then await its returned promise inside an async IIFE
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'REQUEST_PERMISSION') {
-    chrome.permissions.request({ permissions: ['downloads'] }).then(sendResponse);
-    return true; // fine to await the *result* — the call itself already happened synchronously
+    const request = chrome.permissions.request({ permissions: ['downloads'] });
+    (async () => {
+      sendResponse(await request);
+    })();
+    return true;
   }
 });
 ```

@@ -1,87 +1,30 @@
 # Publish
 
-Use this workflow for Chrome Web Store preparation, submission, updates, and review responses. Paths named below are relative to the skill root. When the work changes extension code or the manifest, also use [Build](Build.md) and verify the [extension output checklist](../OutputChecklist.md).
+Use this workflow for Chrome Web Store preparation, submission, updates, and review responses. When the work also changes extension code or `manifest.json`, run [Build](Build.md) and verify [`OutputChecklist.md`](../OutputChecklist.md) first.
 
-Manage `CHROMEWEBSTORE.md` — the single source of truth for all Chrome Web Store listing
-metadata, permissions justifications, privacy disclosures, version history, and publishing
-readiness for a Chrome extension project.
+## 1. Create or update `CHROMEWEBSTORE.md`
 
-### Core Workflow
+Maintain `CHROMEWEBSTORE.md` in the project root as the single copy-paste source for the Chrome Developer Dashboard. Start from [`references/ChromeWebStoreTemplate.md`](../references/ChromeWebStoreTemplate.md).
 
-Every time you touch a Chrome extension project in a way that affects its store presence,
-update (or create) `CHROMEWEBSTORE.md` in the project root. The file tracks everything the
-developer needs to fill out in the Chrome Developer Dashboard, so they can copy-paste from
-a single doc instead of scrambling at publish time.
+Create it as soon as the user asks to prepare for publishing or you start an extension intended for the store. Update it whenever any of these change:
 
-#### When to create CHROMEWEBSTORE.md
+- **User-facing behavior:** bump the last-updated date, refresh descriptions, and add a Version History entry.
+- **`manifest.json` permissions or `host_permissions`:** update Permissions Justification with a specific plain-English reason for every permission and host pattern.
+- **Data collection, storage, or network transmission:** update Privacy & Data Use and align the privacy policy using [`references/PrivacyPolicy.md`](../references/PrivacyPolicy.md).
+- **Icons or UI:** note which store screenshots need refreshing.
+- **Store rejection:** record the fix and update Version History.
 
-Create it the moment any of these happen:
-- The user says they want to publish an extension
-- The user asks to "prepare for the store" or "get ready to publish"
-- You're building a new extension that will clearly end up on the store
-- The user asks about store listing requirements
+## 2. Pull facts from the codebase and write benefit-led store copy
 
-Use the template in [`ChromeWebStoreTemplate.md`](../ChromeWebStoreTemplate.md) as your starting point. Read it
-before generating the file.
+Derive every claim directly from the project files:
 
-#### When to update CHROMEWEBSTORE.md
+1. Read `manifest.json` for name, version, description, permissions, and `host_permissions`.
+2. Inspect the codebase for storage, `fetch`, and analytics behavior.
+3. Verify real icon files and dimensions.
+4. Review the extension UI to describe user-visible capabilities accurately.
 
-Update it whenever:
-- **User-facing changes**: Bump the "Last Updated" date, update the feature list in
-  descriptions, and add an entry to Version History
-- **manifest.json changes**: If permissions, host_permissions, or content_scripts changed,
-  update the Permissions Justification section — every permission needs a plain-English
-  reason the review team can understand
-- **New release**: Add a Version History entry with version number, date, and summary
-- **Privacy-relevant changes**: If data collection, storage, or transmission changed,
-  update the Privacy & Data Use section and the privacy policy
-- **Asset changes**: If icons or UI changed, note which screenshots need refreshing
-- **Rejection response**: If the user reports a CWS rejection, update the file with the
-  fix and add a note to Version History
+Follow [`references/StoreListing.md`](../references/StoreListing.md) for copy structure, single-purpose statements, common rejection reasons, and the implementation-detail rule (lead with concrete user benefits and strip API, library, and architecture names from user-facing copy).
 
-### How to fill it out
+## 3. Run the pre-publish review gate
 
-For each section, pull information from the actual project files:
-1. Read `manifest.json` to extract name, version, description, permissions, host_permissions
-2. Scan the codebase for data collection (storage, fetch calls, analytics)
-3. Check for icon files and their dimensions
-4. Look at the extension's UI to understand features for the description
-
-Write store-facing copy in a tone that is specific, honest, and benefit-oriented. The Chrome
-Web Store review team rejects vague descriptions. "Makes your life easier" will be rejected.
-"Highlights search results on any webpage and lets you save highlights to a local list" will
-pass.
-
-**Never mention implementation details.** Users care what the extension does for them, not
-how it was built. Strip any mention of APIs, libraries, frameworks, or code patterns:
-
-| ❌ Implementation detail (cut it) | ✅ User benefit (keep it) |
-|-----------------------------------|--------------------------|
-| "Uses a MutationObserver to detect page changes" | "Automatically detects new content as you browse" |
-| "Built with custom elements and Shadow DOM" | "Works seamlessly without affecting page styles" |
-| "Powered by a service worker for background processing" | "Runs quietly in the background without slowing your browser" |
-| "Leverages the chrome.storage.sync API" | "Your settings sync across all your devices" |
-| "Implements declarativeNetRequest for filtering" | "Blocks ads and trackers without reading your page content" |
-
-### CHROMEWEBSTORE.md Sections
-
-Read [`ChromeWebStoreTemplate.md`](../ChromeWebStoreTemplate.md) before generating the file — it defines
-what each section covers and how to fill it out. The highest-risk section is Permissions
-Justification: write a specific plain-English reason per permission and per host_permission.
-"Needed for the extension to work" will be rejected. Read [`PrivacyPolicy.md`](../PrivacyPolicy.md)
-for guidance on generating a privacy policy.
-
-### Pre-Publish Checklist
-
-Before submission, run through [`ReviewChecklist.md`](../ReviewChecklist.md). The most common
-first-submission failures:
-- Every permission and host_permission must have a specific justification (not "needed to work")
-- Privacy policy URL must be live and match the data use disclosure form
-- At least 1 screenshot at 1280×800 or 640×400
-- ZIP must exclude `.git/`, `node_modules/`, `.env`, `CHROMEWEBSTORE.md`
-
-### Store Listing Copy Guidelines
-
-For copy guidelines and common rejection reasons, see [`StoreListing.md`](../StoreListing.md).
-Key rule: lead with function ("Highlights search terms on any webpage"), not feeling ("Enjoy
-searching again").
+Before zipping or submitting, walk every item in [`ReviewChecklist.md`](../ReviewChecklist.md) (manifest/listing parity, permission justifications, live privacy policy URL, required screenshot sizes, and clean release ZIP exclusions).

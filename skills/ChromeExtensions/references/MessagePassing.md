@@ -108,9 +108,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // missing: return true
 });
 
-// ✅ CORRECT
+// ✅ CORRECT — start the async work inside an async IIFE and return true synchronously
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  fetchSomething().then(data => sendResponse(data));
+  (async () => {
+    const data = await fetchSomething();
+    sendResponse(data);
+  })();
   return true;
 });
 ```
@@ -134,3 +137,40 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
 ### Multiple listeners responding
 
 Only one listener should respond to a given message type. If multiple listeners call `sendResponse`, only the first one wins and the rest are silently ignored.
+
+## Offscreen document messaging bridge
+
+Offscreen documents (`chrome.offscreen`) cannot call `chrome.downloads`, `chrome.action`, `chrome.tabs`, or `chrome.notifications`. The only Chrome extension APIs available inside an offscreen document are `chrome.runtime.sendMessage`, `chrome.runtime.onMessage`, and `chrome.runtime.getURL` (plus standard Web APIs like `MediaRecorder`, `Canvas`, and Web Audio).
+
+Keep Web API work in the offscreen document and bridge Chrome API calls through the service worker with a target discriminator so unrelated listeners ignore offscreen traffic:
+
+```js
+// offscreen.js — performs Web API work and delegates Chrome APIs to the service worker
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg.target !== 'offscreen') return;
+  (async () => {
+    if (msg.type === 'START_RECORDING') {
+      await startMediaRecorder(msg.streamId);
+      sendResponse({ ok: true });
+    }
+  })();
+  return true;
+});
+
+async function notifyRecordingReady(blob) {
+  const url = URL.createObjectURL(blob);
+  await chrome.runtime.sendMessage({ target: 'service-worker', type: 'SAVE_RECORDING', url });
+}
+
+// service-worker.js — owns chrome.downloads, chrome.action, and offscreen lifecycle
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg.target !== 'service-worker') return;
+  (async () => {
+    if (msg.type === 'SAVE_RECORDING') {
+      const downloadId = await chrome.downloads.download({ url: msg.url, filename: 'recording.webm' });
+      sendResponse({ downloadId });
+    }
+  })();
+  return true;
+});
+```

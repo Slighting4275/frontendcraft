@@ -45,7 +45,7 @@ const session = await LanguageModel.create({
 
 A full wiring example showing manifest + service worker + side panel together.
 Note the use of `tabs` + `host_permissions` instead of `activeTab` — side panel button
-clicks do NOT activate `activeTab` (see Rule 12).
+clicks do NOT activate `activeTab` (see [`Permissions.md`](Permissions.md)).
 
 ### manifest.json
 ```json

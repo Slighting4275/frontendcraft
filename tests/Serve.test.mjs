@@ -23,6 +23,9 @@ function makeSite(context) {
   mkdirSync(join(root, "catalog"));
   writeFileSync(join(root, "catalog", "index.html"), "<h1>Catalog</h1>");
   writeFileSync(join(root, "style.css"), "body { color: black; }");
+  writeFileSync(join(root, "hero.avif"), "avif-bytes");
+  writeFileSync(join(root, "module.wasm"), "wasm-bytes");
+  writeFileSync(join(root, "notes.md"), "# Notes");
   return root;
 }
 
@@ -111,7 +114,21 @@ test("starts and stops a loopback preview server programmatically and rejects ba
   assert.ok(preview.port > 0);
   const res = await fetch(new URL("/style.css", preview.siteUrl));
   assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "text/css; charset=utf-8");
   assert.equal(await res.text(), "body { color: black; }");
+
+  const avif = await fetch(new URL("/hero.avif", preview.siteUrl));
+  assert.equal(avif.headers.get("content-type"), "image/avif");
+  const wasm = await fetch(new URL("/module.wasm", preview.siteUrl));
+  assert.equal(wasm.headers.get("content-type"), "application/wasm");
+  const md = await fetch(new URL("/notes.md", preview.siteUrl));
+  assert.equal(md.headers.get("content-type"), "text/markdown; charset=utf-8");
+
+  // Spoofed Host header cannot break URL parsing or hijack loopback origin.
+  const spoofedHost = await fetch(new URL("/style.css", preview.siteUrl), {
+    headers: { host: "bad host:invalid" },
+  });
+  assert.equal(spoofedHost.status, 200);
 
   const framed = preview.frameUrl("/catalog/?page=2");
   const frameRes = await fetch(framed);

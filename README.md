@@ -132,7 +132,7 @@ If your agent only accepts attachments, provide the entire relevant skill folder
 
 - For live Modern Web Guidance lookup and legacy scanning, use Node.js and npm. Run the workflow’s commands with `npx` on Linux or `npx.cmd` on Windows.
 - For offline lookup, open or extract [ModernWebGuidance.zip](skills/FrontendCraft/ModernWebGuidance.zip) using your system’s ZIP tool. It contains 214 guides and their upstream license.
-- For visual audits, use a browser and the project’s preview server. The bundled static preview helper uses Bun. The measurement script runs in the page’s browser context.
+- For visual audits, use a browser and the project’s preview server. The bundled static preview helper runs with Bun or Node.js. The measurement script runs in the page’s browser context.
 - Claude PAI preferences and voice notifications are optional local integrations.
 
 ## License

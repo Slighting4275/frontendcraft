@@ -99,3 +99,29 @@ Note: For Chrome Web Store submission, PNG is required. SVG works for developmen
 ```
 
 Each file MUST match its declared size: icon-16.png = 16×16 pixels, etc.
+
+## Runtime Data URL via `OffscreenCanvas`
+
+`chrome.notifications.create()` and `chrome.action.setIcon()` fail if you pass a missing file path (`"Unable to download all specified images."`). When you need an icon at runtime inside a service worker without bundled PNG files, generate a PNG data URL with `OffscreenCanvas`:
+
+```js
+async function getIconDataUrl(size = 128, label = 'E', bg = '#4688F1') {
+  const canvas = new OffscreenCanvas(size, size);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, size, size, size / 4);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `bold ${Math.round(size * 0.55)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, size / 2, size / 2);
+
+  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return `data:image/png;base64,${btoa(binary)}`;
+}
+```

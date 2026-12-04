@@ -260,3 +260,48 @@ test("reports clipped decorations, stranded card actions, landmarks, fields, ima
   assert.equal(report.emDashes, 1);
   assert.equal(report.arrowSuffixes, 1);
 });
+
+test("reports rendered search, structured data, crawlable link, and above-fold lazy image evidence", { timeout: 30000 }, async (context) => {
+  const page = await withPage(context, { viewport: { width: 1280, height: 800 } });
+  await page.setContent(`<!doctype html><html lang="en"><head>
+    <meta charset="utf-8">
+    <title>Daypacks | Northwind Gear</title>
+    <meta name="description" content="Weather-sealed daypacks tested in the Cascades.">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://northwind-gear.example/packs/daypacks/">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList"},{"@type":"FAQPage"}]}
+    </script>
+    <script type="application/ld+json">{ invalid json</script>
+  </head><body>
+    <main>
+      <h1>Daypacks</h1>
+      <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" width="600" height="400" loading="lazy" alt="Hero pack">
+      <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" width="200" height="200" fetchpriority="high" alt="Badge">
+      <a href="/products/ridge-24l/">Ridge 24L</a>
+      <a href="#">Empty hash link</a>
+      <a href="javascript:void(0)">JS void link</a>
+      <button onclick="location.href='/products/cascade-28l/'">View product</button>
+      <canvas width="300" height="150"></canvas>
+    </main>
+  </body></html>`);
+
+  const { search } = await measurePage(page);
+  assert.equal(search.title, "Daypacks | Northwind Gear");
+  assert.equal(search.metaDescriptionCount, 1);
+  assert.equal(search.metaDescription, "Weather-sealed daypacks tested in the Cascades.");
+  assert.deepEqual(search.canonicals, ["https://northwind-gear.example/packs/daypacks/"]);
+  assert.deepEqual(search.robotsMeta, ["index,follow"]);
+  assert.equal(search.jsonLd.count, 2);
+  assert.deepEqual(search.jsonLd.types, ["BreadcrumbList", "FAQPage"]);
+  assert.deepEqual(search.jsonLd.retiredRichResultTypes, ["FAQPage"]);
+  assert.equal(search.jsonLd.invalid.length, 1);
+  assert.equal(search.links.crawlable, 1);
+  assert.equal(search.links.nonCrawlable, 2);
+  assert.equal(search.links.jsNavButtons, 1);
+  assert.match(search.links.jsNavSample[0], /"View product"/);
+  assert.equal(search.lcpImages.aboveFold, 2);
+  assert.equal(search.lcpImages.lazyAboveFold, 1);
+  assert.equal(search.lcpImages.highPriority, 1);
+  assert.equal(search.visibleCanvases, 1);
+});

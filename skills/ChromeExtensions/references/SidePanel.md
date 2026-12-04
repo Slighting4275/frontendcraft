@@ -103,7 +103,7 @@ async function getPageContent() {
 }
 ```
 
-Or use `chrome.scripting.executeScript` from the side panel (requires `scripting` and `activeTab` permissions):
+Or use `chrome.scripting.executeScript` from the side panel (requires `scripting`, `tabs`, and scoped `host_permissions` — NOT `activeTab`, see the warning below):
 
 ```js
 const [{ result }] = await chrome.scripting.executeScript({

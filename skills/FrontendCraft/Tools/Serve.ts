@@ -21,6 +21,7 @@ const MIN_DIMENSION = 200;
 const MAX_DIMENSION = 4000;
 
 const CONTENT_TYPES: Record<string, string> = {
+  ".avif": "image/avif",
   ".css": "text/css; charset=utf-8",
   ".gif": "image/gif",
   ".html": "text/html; charset=utf-8",
@@ -29,10 +30,18 @@ const CONTENT_TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".map": "application/json; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
+  ".mp4": "video/mp4",
+  ".otf": "font/otf",
   ".png": "image/png",
   ".svg": "image/svg+xml",
+  ".ttf": "font/ttf",
   ".txt": "text/plain; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".webm": "video/webm",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".webp": "image/webp",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
@@ -143,9 +152,6 @@ async function lookupFile(root: string, pathname: string): Promise<LookupHit> {
 }
 
 async function fileResponse(filePath: string): Promise<Response> {
-  if (typeof Bun !== "undefined") {
-    return new Response(Bun.file(filePath), { headers: { "cache-control": "no-store" } });
-  }
   const bytes = await readFile(filePath);
   const contentType = CONTENT_TYPES[extname(filePath).toLowerCase()] ?? "application/octet-stream";
   return new Response(bytes, {
@@ -183,49 +189,49 @@ export async function startPreviewServer(
   }
 
   const handleRequest = createPreviewHandler(root);
-  let actualPort: number;
-  let stopServer: () => Promise<void>;
-
-  if (typeof Bun !== "undefined") {
-    const server = Bun.serve({
-      hostname: "127.0.0.1",
-      port,
-      fetch: handleRequest,
-    });
-    actualPort = server.port;
-    stopServer = async () => {
-      await server.stop(true);
-    };
-  } else {
-    const server = createServer(async (req, res) => {
-      const host = req.headers.host || `127.0.0.1:${actualPort}`;
-      const request = new Request(`http://${host}${req.url || "/"}`, { method: req.method });
-      const response = await handleRequest(request);
-      const headers: Record<string, string> = {};
-      response.headers.forEach((value, key) => {
-        headers[key] = value;
-      });
-      res.writeHead(response.status, headers);
-      if (response.body) {
-        const buffer = Buffer.from(await response.arrayBuffer());
-        res.end(buffer);
-      } else {
-        res.end();
+  let actualPort = port;
+  const server = createServer((req, res) => {
+    void (async () => {
+      try {
+        const rawUrl = req.url || "/";
+        if (!rawUrl.startsWith("/")) {
+          res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
+          res.end("Bad request");
+          return;
+        }
+        const request = new Request(`http://127.0.0.1:${actualPort}${rawUrl}`, { method: req.method });
+        const response = await handleRequest(request);
+        const headers: Record<string, string> = {};
+        response.headers.forEach((value, key) => {
+          headers[key] = value;
+        });
+        res.writeHead(response.status, headers);
+        if (response.body) {
+          const buffer = Buffer.from(await response.arrayBuffer());
+          res.end(buffer);
+        } else {
+          res.end();
+        }
+      } catch {
+        if (!res.headersSent) {
+          res.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
+        }
+        res.end("Internal server error");
       }
+    })();
+  });
+  await new Promise<void>((resolveListen, rejectListen) => {
+    server.once("error", rejectListen);
+    server.listen(port, "127.0.0.1", () => {
+      server.off("error", rejectListen);
+      resolveListen();
     });
-    await new Promise<void>((resolveListen, rejectListen) => {
-      server.once("error", rejectListen);
-      server.listen(port, "127.0.0.1", () => {
-        server.off("error", rejectListen);
-        resolveListen();
-      });
+  });
+  actualPort = (server.address() as AddressInfo).port;
+  const stopServer = () =>
+    new Promise<void>((resolveClose, rejectClose) => {
+      server.close((error) => (error ? rejectClose(error) : resolveClose()));
     });
-    actualPort = (server.address() as AddressInfo).port;
-    stopServer = () =>
-      new Promise<void>((resolveClose, rejectClose) => {
-        server.close((error) => (error ? rejectClose(error) : resolveClose()));
-      });
-  }
 
   const siteUrl = new URL(`http://127.0.0.1:${actualPort}/`);
   const frameUrl = (routeOrUrl: string | URL, dimensions?: FrameDimensions) => {

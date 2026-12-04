@@ -35,12 +35,12 @@ function makeFixtureRepo(context, skills) {
 test("discovers skills dynamically from SKILL.md folders and accepts local customizations", (context) => {
   const { sourceDir, installedDir } = makeFixtureRepo(context, {
     AlphaSkill: {
-      "SKILL.md": "---\nname: AlphaSkill\n---\nSee [guide](Guide.md).\n",
-      "Guide.md": "# Guide\n",
+      "SKILL.md": "---\nname: AlphaSkill\ndescription: Alpha summary\n---\nSee [guide](Guide.md#usage-notes) and [local](#details).\n\n## Details\n",
+      "Guide.md": "# Guide\n\n## Usage notes\n",
     },
     BetaSkill: {
-      "SKILL.md": '---\nname: "BetaSkill"\n---\nUse [notes](refs/Notes.md#top).\n',
-      "refs/Notes.md": "# Notes\n",
+      "SKILL.md": '---\nname: "BetaSkill"\ndescription: >\n  Folded multi-line summary.\n---\nUse [notes](refs/Notes.md#top-section).\n',
+      "refs/Notes.md": "# Top section\n",
       "bundle.zip": Buffer.from("PK\x03\x04demo"),
     },
   });
@@ -50,7 +50,7 @@ test("discovers skills dynamically from SKILL.md folders and accepts local custo
   appendFileSync(join(installedDir, "AlphaSkill", "Guide.md"), "\nLocal customization.\n");
 
   const report = verifyInstallation(installedDir, { sourceDir });
-  assert.equal(report.ok, true);
+  assert.equal(report.ok, true, JSON.stringify(report.results, null, 2));
   assert.equal(report.results.length, 2);
 
   const single = verifyInstallation(installedDir, { skill: "BetaSkill", sourceDir });
@@ -63,61 +63,75 @@ test("discovers skills dynamically from SKILL.md folders and accepts local custo
   );
 });
 
-test("detects missing files, broken links, path traversal, frontmatter mismatches, and zip corruption", (context) => {
+test("detects missing files, broken anchors, missing description, traversal, empty dirs, and zip corruption", (context) => {
   const { sourceDir, installedDir } = makeFixtureRepo(context, {
     AlphaSkill: {
-      "SKILL.md": "---\nname: AlphaSkill\n---\nSee [guide](Guide.md).\n",
-      "Guide.md": "# Guide\n",
+      "SKILL.md": "---\nname: AlphaSkill\ndescription: Alpha summary\n---\nSee [guide](Guide.md).\n",
+      "Guide.md": "# Guide\n\n## Real heading\n",
       "archive.zip": Buffer.from("expected-bytes"),
     },
   });
+  mkdirSync(join(sourceDir, "AlphaSkill", "EmptyFolder"));
 
-  writeFileSync(join(installedDir, "AlphaSkill", "SKILL.md"), "\uFEFF---\r\nname: WrongName\r\n---\r\n[escape](../outside.md)\n");
-  rmSync(join(installedDir, "AlphaSkill", "Guide.md"));
+  writeFileSync(
+    join(installedDir, "AlphaSkill", "SKILL.md"),
+    "\uFEFF---\r\nname: WrongName\r\n---\r\n[escape](../outside.md)\n[bad local](#missing-local)\n[bad remote](Guide.md#missing-remote)\n",
+  );
   writeFileSync(join(installedDir, "AlphaSkill", "archive.zip"), "corrupted");
 
   const report = verifyInstallation(installedDir, { skill: "AlphaSkill", sourceDir });
   assert.equal(report.ok, false);
   const { problems } = report.results[0];
-  assert.ok(problems.some((p) => /Missing file Guide\.md/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /Empty directory EmptyFolder/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /archive\.zip differs/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /SKILL\.md must declare the name AlphaSkill/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /SKILL\.md must declare a non-empty description/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /unavailable file \.\.\/outside\.md/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /unavailable anchor #missing-local/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /unavailable anchor Guide\.md#missing-remote/.test(p)), problems.join("\n"));
+
+  rmSync(join(installedDir, "AlphaSkill", "Guide.md"));
+  const missingReport = verifyInstallation(installedDir, { skill: "AlphaSkill", sourceDir });
+  assert.ok(missingReport.results[0].problems.some((p) => /Missing file Guide\.md/.test(p)));
 });
 
-test("ignores fenced blocks, inline code spans, external links, and anchors while supporting legacy table paths", (context) => {
+test("ignores fenced blocks, inline code spans, external links, and supports legacy SKILL.md table paths", (context) => {
   const { sourceDir, installedDir } = makeFixtureRepo(context, {
     DocSkill: {
       "SKILL.md": [
         "---",
         "name: 'DocSkill'",
+        "description: Doc summary",
         "---",
-        "Inline code `[fake](MissingInline.md)` is ignored.",
-        "External [Google](https://developers.google.com/search/updates) and [anchor](#top) and [root](/abs.md) are ignored.",
+        "# Overview",
+        "Inline code `[fake](MissingInline.md)` and `[fake](#missing)` are ignored.",
+        "External [Google](https://developers.google.com/search/updates) and [root](/abs.md) are ignored.",
+        "Local [overview](#overview) resolves.",
         "```md",
-        "[fenced](MissingFence.md)",
+        "[fenced](MissingFence.md#nope)",
         "```",
         "| Topic | File |",
         "| --- | --- |",
-        "| Ref | `ReferenceFiles.md` |",
+        "| Guide | `Guide.md` |",
       ].join("\n"),
-      "ReferenceFiles.md": "| Side panels | `SidePanel.md` |\n",
-      "SidePanel.md": "# Side panel\n",
+      "Guide.md": "# Guide\n",
     },
   });
 
   assert.equal(verifyInstallation(installedDir, { skill: "DocSkill", sourceDir }).ok, true);
 
-  writeFileSync(join(installedDir, "DocSkill", "ReferenceFiles.md"), "| Side panels | `MissingSidePanel.md` |\n");
+  writeFileSync(
+    join(installedDir, "DocSkill", "SKILL.md"),
+    "---\nname: DocSkill\ndescription: Doc summary\n---\n| Topic | File |\n| --- | --- |\n| Missing | `MissingGuide.md` |\n",
+  );
   const broken = verifyInstallation(installedDir, { skill: "DocSkill", sourceDir });
   assert.equal(broken.ok, false);
-  assert.match(broken.results[0].problems[0], /ReferenceFiles\.md references an unavailable file MissingSidePanel\.md/);
+  assert.match(broken.results[0].problems[0], /SKILL\.md references an unavailable file MissingGuide\.md/);
 });
 
 test("verifies the real repository skills tree and CLI exit status", (context) => {
   const realSkills = discoverSkills(DEFAULT_SOURCE_DIR);
-  assert.ok(realSkills.includes("FrontendCraft"));
-  assert.ok(realSkills.includes("ChromeExtensions"));
+  assert.deepEqual(realSkills, ["ChromeExtensions", "FrontendCraft"]);
 
   const report = verifyInstallation(DEFAULT_SOURCE_DIR);
   assert.equal(report.ok, true, JSON.stringify(report.results, null, 2));
@@ -129,6 +143,10 @@ test("verifies the real repository skills tree and CLI exit status", (context) =
   const okCli = spawnSync(process.execPath, [verifierPath, tempDest, "ChromeExtensions"], { encoding: "utf8" });
   assert.equal(okCli.status, 0, okCli.stderr);
   assert.match(okCli.stdout, /Verified .*ChromeExtensions/);
+
+  const unknownCli = spawnSync(process.execPath, [verifierPath, tempDest, "NoSuchSkill"], { encoding: "utf8" });
+  assert.equal(unknownCli.status, 1);
+  assert.match(unknownCli.stderr, /Unknown skill/);
 
   const badCli = spawnSync(process.execPath, [verifierPath, tempDest], { encoding: "utf8" });
   assert.equal(badCli.status, 1);

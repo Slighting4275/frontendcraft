@@ -70,3 +70,41 @@ chrome.contextMenus.update('save-link', { title: 'New Title' });
 chrome.contextMenus.remove('save-link');
 chrome.contextMenus.removeAll();
 ```
+
+## User Confirmation After Action
+
+Never let a context menu action finish silently. Confirm it with a short badge flash or an injected toast in the active tab:
+
+```js
+// service-worker.js — inject a brief toast into the target tab (requires "scripting" permission)
+async function showToast(tabId, message) {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    args: [message],
+    func: (text) => {
+      const id = 'ext-confirmation-toast';
+      document.getElementById(id)?.remove();
+      const el = document.createElement('div');
+      el.id = id;
+      el.setAttribute('role', 'status');
+      el.textContent = text;
+      Object.assign(el.style, {
+        position: 'fixed',
+        bottom: '20px',
+        right: '20px',
+        zIndex: '2147483647',
+        padding: '10px 14px',
+        borderRadius: '8px',
+        background: '#111827',
+        color: '#ffffff',
+        font: '14px/1.4 system-ui, sans-serif',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
+      });
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    },
+  });
+}
+```
+
+If the action runs on a restricted page (`chrome://` or the Web Store where scripting is blocked), fall back to flashing the action badge via `chrome.action.setBadgeText` and clearing it with `chrome.alarms`, or showing a notification using a verified icon or data URL (see [`Icons.md`](Icons.md)).

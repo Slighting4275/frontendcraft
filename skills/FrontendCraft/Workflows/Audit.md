@@ -49,7 +49,7 @@ Evaluate [Measure.js](../Tools/Measure.js) on `document` at each available size 
 
 If `coverage.deferredElements` is positive, scroll to the skipped sections, let them render, and measure again. Use `coverage.scrollY` to record where each snapshot was taken. Each report describes a single snapshot, so use the screenshots and section-specific evidence when combining findings. A `null` count means the browser could not detect deferred content. Record any remaining gaps in the audit evidence.
 
-For public pages, also gather the `HTTP/HTML`, `Rendered browser`, and (when available) `Search Console / Indexed state` evidence required by the **Search, GEO, and AEO** section of [Checklist.md](../Checklist.md) and [`references/page-type-search-patterns.md`](../references/page-type-search-patterns.md).
+For public pages, use the `search` block returned by [Measure.js](../Tools/Measure.js) across desktop and mobile renders for `Rendered browser` evidence (canonicals, robots meta, JSON-LD validity and retired types, crawlable links, above-fold lazy images, and mobile parity), and pair it with `HTTP/HTML` checks (status codes, redirects, `robots.txt`, XML sitemaps, raw HTML) and authorized `Search Console / Indexed state` data where available per [Checklist.md](../Checklist.md) and [`references/page-type-search-patterns.md`](../references/page-type-search-patterns.md).
 
 **Done when** every available view has measurements (and search evidence for public pages), flagged items are confirmed or dismissed with reasons, and gaps are recorded.
 
