@@ -195,6 +195,17 @@ test("skips updates when disabled by env or when skill resides inside a git chec
     assert.equal(skipped.status, "skipped");
     assert.equal(skipped.reason, "git-checkout");
   }
+
+  // An installed copy inside an unrelated dotfiles git repo (e.g. ~/.agents/.git) still updates.
+  const dotfilesRoot = join(root, "dotfiles");
+  mkdirSync(dotfilesRoot, { recursive: true });
+  git(dotfilesRoot, "init", "--initial-branch=main");
+  const dotfilesSkill = installLocalSkill(join(dotfilesRoot, "skills"), "FrontendCraft", {
+    "SKILL.md": "---\nname: FrontendCraft\ndescription: v0\n---\n# Dotfiles v0\n",
+  });
+  const updatedInDotfiles = updateSkill(dotfilesSkill, { remotes: [bare] });
+  assert.equal(updatedInDotfiles.status, "updated");
+  assert.match(readFileSync(join(dotfilesSkill, "SKILL.md"), "utf8"), /# Remote/);
 });
 
 test("CLI works both directly and through a symlinked skill directory, and handles offline, skip, and bad args", (context) => {

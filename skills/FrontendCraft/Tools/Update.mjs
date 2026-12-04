@@ -42,19 +42,25 @@ function isSkillDir(dirPath) {
   );
 }
 
-function isInsideGitCheckout(dirPath) {
-  let current;
+function isSourceCheckout(dirPath, remotes, env) {
+  let realDir;
   try {
-    current = realpathSync(dirPath);
+    realDir = realpathSync(dirPath);
   } catch {
-    current = resolve(dirPath);
+    realDir = resolve(dirPath);
   }
-  while (true) {
-    if (existsSync(join(current, ".git"))) return true;
-    const parent = dirname(current);
-    if (parent === current) return false;
-    current = parent;
+  if (existsSync(join(realDir, ".git"))) return true;
+  if (basename(dirname(realDir)) !== "skills") return false;
+  const repoRoot = dirname(dirname(realDir));
+  if (!existsSync(join(repoRoot, ".git"))) return false;
+  if (existsSync(join(repoRoot, "scripts", "VerifyInstall.mjs"))) return true;
+  const remoteRes = runGit(["-C", repoRoot, "remote", "-v"], 3000, env);
+  if (remoteRes.status === 0 && !remoteRes.error) {
+    const out = remoteRes.stdout;
+    if (remotes.some((remote) => remote && out.includes(remote))) return true;
+    if (/frontendcraft(?:\.git)?\b/i.test(out)) return true;
   }
+  return false;
 }
 
 function readLocalCommit(skillDir) {
@@ -114,12 +120,12 @@ export function updateSkill(skillDir, options = {}) {
   }
 
   const targetDir = resolve(skillDir);
-  if (isInsideGitCheckout(targetDir)) {
+  const remotes = options.remotes ?? DEFAULT_REMOTES;
+  if (isSourceCheckout(targetDir, remotes, env)) {
     return { status: "skipped", reason: "git-checkout" };
   }
 
   const skillName = basename(targetDir);
-  const remotes = options.remotes ?? DEFAULT_REMOTES;
   const branch = options.branch ?? DEFAULT_BRANCH;
   const timeoutMs = options.timeoutMs ?? 8000;
   const fromCommit = readLocalCommit(targetDir);
